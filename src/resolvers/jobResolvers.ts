@@ -1,0 +1,41 @@
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+export const jobResolvers = {
+  Query: {
+    jobs: async (_: any, args: any) => {
+      const { status } = args;
+      const where = status ? { status: status.toLowerCase() } : {};
+      return await prisma.job.findMany({
+        where,
+        include: {
+          customer: true,
+          property: true,
+          technician: true
+        }
+      });
+    },
+  },
+  Mutation: {
+    createJob: async (_: any, args: any) => {
+      const { tenantId, customerId, propertyId, scheduledStart } = args;
+      return await prisma.job.create({
+        data: {
+          tenantId,
+          customerId,
+          propertyId,
+          scheduledStart,
+          status: 'draft'
+        }
+      });
+    },
+    updateJobStatus: async (_: any, args: any) => {
+      const { id, status } = args;
+      return await prisma.job.update({
+        where: { id },
+        data: { status: status.toLowerCase() }
+      });
+    }
+  }
+};
