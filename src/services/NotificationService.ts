@@ -1,5 +1,5 @@
 import twilio from 'twilio';
-import nodemailer from 'nodemailer';
+import * as nodemailer from 'nodemailer';
 
 export class NotificationService {
   private twilioClient: twilio.Twilio;

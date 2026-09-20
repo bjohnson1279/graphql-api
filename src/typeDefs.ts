@@ -2,6 +2,7 @@ export const typeDefs = `#graphql
 scalar DateTime
 scalar Date
 scalar UUID
+scalar JSON
 
 enum Role { 
   SUPER_ADMIN 
@@ -20,20 +21,21 @@ enum ContactChannel { PHONE EMAIL SMS IN_PERSON }
 enum ContactDirection { INBOUND OUTBOUND }
 
 type Tenant { id: UUID! name: String! businessHours: String createdAt: DateTime! }
-type User { id: UUID! tenantId: UUID! email: String! role: Role! }
-type Customer { id: UUID! userId: UUID! name: String! }
+type User { id: UUID! tenantId: UUID! email: String! role: Role! firstName: String lastName: String }
+type Customer { id: UUID! userId: UUID! name: String! user: User properties: [Property] contracts: [ServiceContract] jobs: [Job] contactLogs: [ContactLog] internalNotes: [InternalNote] }
 type Property { id: UUID! customerId: UUID! address: String! }
-type Technician { id: UUID! userId: UUID! status: TechnicianStatus! }
+type Technician { id: UUID! userId: UUID! status: TechnicianStatus! user: User currentLocationLat: Float currentLocationLng: Float }
 
 type ServiceContract {
   id: UUID!
   customerId: UUID!
   propertyId: UUID!
-  cadence: ContractCadence!
-  startDate: Date!
-  endDate: Date
+  cadence: String!
+  startDate: DateTime!
+  endDate: DateTime
   autoRenew: Boolean
   recurringAmount: Float
+  status: String
 }
 
 type Job {
@@ -43,7 +45,7 @@ type Job {
   propertyId: UUID!
   technicianId: UUID
   contractId: UUID
-  status: JobStatus!
+  status: String!
   scheduledStart: DateTime
   scheduledEnd: DateTime
   customer: Customer
@@ -57,7 +59,8 @@ type CanvassPin {
   salesRepId: UUID!
   lat: Float!
   lng: Float!
-  status: LeadStatus!
+  status: String!
+  salesRep: User
 }
 
 type Commission {
@@ -66,26 +69,175 @@ type Commission {
   jobId: UUID
   amount: Float!
   isClawedBack: Boolean
+  salesRep: User
 }
 
 type ContactLog {
   id: UUID!
   customerId: UUID!
-  channel: ContactChannel!
-  direction: ContactDirection!
+  channel: String!
+  direction: String!
   summary: String
+  user: User
+}
+
+type InternalNote {
+  id: UUID!
+  author: User
+  createdAt: DateTime!
+}
+
+type Course {
+  id: UUID!
+  name: String!
+  description: String
+}
+
+type Certification {
+  id: UUID!
+  userId: UUID!
+  courseId: UUID!
+  course: Course
+  completedAt: DateTime
+  expiresAt: DateTime
+  status: String
+}
+
+type ChecklistItem {
+  id: UUID!
+  taskId: UUID!
+  description: String!
+  isCompleted: Boolean
+}
+
+type Document {
+  id: UUID!
+  taskId: UUID
+  documentType: String!
+  filePath: String!
+}
+
+type OnboardingTask {
+  id: UUID!
+  userId: UUID!
+  title: String!
+  status: String!
+  checklist: [ChecklistItem]
+  documents: [Document]
+}
+
+type LeaderboardEntry {
+  name: String!
+  count: Int
+  revenue: Float
+}
+
+type AnalyticsDashboard {
+  mrr: Float
+  arr: Float
+  totalCommissions: Float
+  totalRevenue: Float
+  activeContractsCount: Int
+  techLeaderboard: [LeaderboardEntry]
+  salesLeaderboard: [LeaderboardEntry]
+}
+
+type Invoice {
+  id: UUID!
+  jobId: UUID!
+  totalAmount: Float!
+  status: String!
+  job: Job
+  createdAt: DateTime!
+}
+
+type Quote {
+  id: UUID!
+  customerId: UUID!
+  propertyId: UUID!
+  totalAmount: Float!
+  status: String!
+  customer: Customer
+  property: Property
+  createdAt: DateTime!
+}
+
+type Payment {
+  id: UUID!
+  invoiceId: UUID
+  customerId: UUID!
+  amount: Float!
+  method: String!
+  status: String!
+  externalTransactionId: String
+}
+
+type FinancialReport {
+  mrr: Float
+  arr: Float
+  totalCommissions: Float
+  activeContractsCount: Int
+  outstandingInvoices: [Invoice]
+}
+
+type DispatchResponse {
+  message: String
+  technician: Technician
+  job: Job
+  distance: Float
+}
+
+type ServiceAgreement {
+  id: UUID!
+  tenantId: UUID!
+  customerId: UUID!
+  propertyId: UUID!
+  status: String!
+  cadence: String!
+  recurringAmount: Float!
+  startDate: DateTime!
+  pdfUrl: String
+  signatureSvg: String
+  signedAt: DateTime
+  contractId: UUID
+  createdAt: DateTime!
 }
 
 type Query {
   jobs(status: JobStatus): [Job!]!
   serviceContracts(customerId: UUID): [ServiceContract!]!
   commissions(salesRepId: UUID): [Commission!]!
+  customers: [Customer!]!
+  customer(id: UUID!): Customer
+  canvassPins: [CanvassPin!]!
+  technicians: [Technician!]!
+  technicianSchedule(id: UUID!): [Job!]!
+  staffDirectory: [User!]!
+  trainingCourses: [Course!]!
+  onboardingTasks(userId: UUID!): [OnboardingTask!]!
+  analyticsDashboard: AnalyticsDashboard!
+  invoices: [Invoice!]!
+  quotes: [Quote!]!
+  financialReport: FinancialReport!
+  serviceAgreement(id: UUID!): ServiceAgreement
 }
 
 type Mutation {
   createJob(tenantId: UUID!, customerId: UUID!, propertyId: UUID!, scheduledStart: DateTime): Job!
   updateJobStatus(id: UUID!, status: JobStatus!): Job!
-  createCanvassPin(salesRepId: UUID!, lat: Float!, lng: Float!, status: LeadStatus!): CanvassPin!
-  logContact(customerId: UUID!, channel: ContactChannel!, direction: ContactDirection!, summary: String): ContactLog!
+  createCanvassPin(salesRepId: UUID!, lat: Float!, lng: Float!, status: String!): CanvassPin!
+  logContact(customerId: UUID!, channel: String!, direction: String!, summary: String): ContactLog!
+  updateTechnicianLocation(id: UUID!, lat: Float!, lng: Float!): Technician!
+  assignCertification(userId: UUID!, courseId: UUID!, expiresAt: DateTime): Certification!
+  createInvoice(jobId: UUID!, totalAmount: Float!): Invoice!
+  markInvoicePaid(id: UUID!): Invoice!
+  createQuote(customerId: UUID!, propertyId: UUID!, totalAmount: Float!): Quote!
+  acceptQuote(id: UUID!): Quote!
+  recordPayment(invoiceId: UUID, customerId: UUID!, amount: Float!, method: String!): Payment!
+  triggerErpSync(provider: String!, resourceId: String!, resourceType: String!, payload: JSON): JSON
+  optimizeRoute(jobIds: [UUID!]!, startLat: Float, startLng: Float): [Job!]!
+  emergencyDispatch(propertyId: UUID!, jobId: UUID!): DispatchResponse!
+  generateAgreement(tenantId: UUID!, customerId: UUID!, propertyId: UUID!, cadence: String!, recurringAmount: Float!, startDate: DateTime!): ServiceAgreement!
+  signAgreement(id: UUID!, signatureSvg: String!): ServiceAgreement!
 }
 `;
