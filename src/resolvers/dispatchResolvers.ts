@@ -1,4 +1,5 @@
 import { PrismaClient, TechStatus } from '@prisma/client';
+import { eventBus } from '../services/eventBus';
 
 const prisma = new PrismaClient();
 
@@ -102,6 +103,8 @@ export const dispatchResolvers = {
           status: 'scheduled'
         }
       });
+
+      eventBus.broadcast('job_assigned', updatedJob);
 
       return {
         message: `Emergency dispatch assigned to ${nearestTech.user.firstName} ${nearestTech.user.lastName}`,

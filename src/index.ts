@@ -9,6 +9,7 @@ import { resolvers } from './resolvers';
 import twilioRoutes from './routes/twilioRoutes';
 import { startNotificationCron } from './cron/NotificationCron';
 import { startHealthScoreCron } from './cron/HealthScoreCron';
+import { startJobGenerationCron } from './cron/JobGenerationCron';
 import canvassRoutes from './routes/canvassRoutes';
 import contractRoutes from './routes/contractRoutes';
 import customerRoutes from './routes/customerRoutes';
@@ -18,6 +19,9 @@ import jobRoutes from './routes/jobRoutes';
 import routingRoutes from './routes/routingRoutes';
 import technicianRoutes from './routes/technicianRoutes';
 import agreementRoutes from './routes/agreementRoutes';
+import dispatchRoutes from './routes/dispatchRoutes';
+import propertyRoutes from './routes/propertyRoutes';
+import { eventBus } from './services/eventBus';
 
 dotenv.config();
 
@@ -28,6 +32,7 @@ const startServer = async () => {
   // Initialize cron jobs
   startNotificationCron();
   startHealthScoreCron();
+  startJobGenerationCron();
 
   const server = new ApolloServer({
     typeDefs,
@@ -51,12 +56,29 @@ const startServer = async () => {
   app.use('/api/technicians', technicianRoutes);
   app.use('/api/twilio', twilioRoutes);
   app.use('/api/agreements', agreementRoutes);
+  app.use('/api/v1/dispatch', dispatchRoutes);
+  app.use('/api/v1/properties', propertyRoutes);
 
+  app.use('/uploads', express.static(require('path').join(__dirname, '../../express-api/uploads')));
+  
   app.use(
     '/graphql',
     graphqlUploadExpress({ maxFileSize: 10000000, maxFiles: 10 }),
     expressMiddleware(server)
   );
+
+  app.get('/api/events', (req, res) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders();
+
+    eventBus.addClient(res);
+
+    req.on('close', () => {
+      eventBus.removeClient(res);
+    });
+  });
 
   app.get('/health', (req, res) => {
     res.json({ status: 'ok', service: 'graphql-api' });

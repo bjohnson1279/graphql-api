@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { eventBus } from '../services/eventBus';
 
 const prisma = new PrismaClient();
 
@@ -25,13 +26,15 @@ export const technicianResolvers = {
   },
   Mutation: {
     updateTechnicianLocation: async (_: any, { id, lat, lng }: { id: string, lat: number, lng: number }) => {
-      return await prisma.technician.update({
+      const updatedTech = await prisma.technician.update({
         where: { id },
         data: {
           currentLocationLat: lat,
           currentLocationLng: lng
         }
       });
+      eventBus.broadcast('tech_updated', updatedTech);
+      return updatedTech;
     }
   }
 };

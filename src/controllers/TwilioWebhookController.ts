@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import twilio from 'twilio';
+import { eventBus } from '../services/eventBus';
 
 const prisma = new PrismaClient();
 
@@ -22,7 +23,7 @@ export class TwilioWebhookController {
 
       if (customerPhone && customerPhone.customer.user) {
         // Log the inbound SMS to contact_logs
-        await prisma.contactLog.create({
+        const log = await prisma.contactLog.create({
           data: {
             tenantId: customerPhone.customer.user.tenantId,
             customerId: customerPhone.customerId,
@@ -31,6 +32,9 @@ export class TwilioWebhookController {
             summary: `Received SMS: ${Body}`
           }
         });
+        eventBus.broadcast('sms_received', log);
+      } else {
+        eventBus.broadcast('sms_received', { From, Body, To });
       }
 
       // Respond with empty TwiML

@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { eventBus } from '../services/eventBus';
 
 const prisma = new PrismaClient();
 
@@ -20,7 +21,7 @@ export const jobResolvers = {
   Mutation: {
     createJob: async (_: any, args: any) => {
       const { tenantId, customerId, propertyId, scheduledStart } = args;
-      return await prisma.job.create({
+      const job = await prisma.job.create({
         data: {
           tenantId,
           customerId,
@@ -29,13 +30,17 @@ export const jobResolvers = {
           status: 'draft'
         }
       });
+      eventBus.broadcast('job_assigned', job);
+      return job;
     },
     updateJobStatus: async (_: any, args: any) => {
       const { id, status } = args;
-      return await prisma.job.update({
+      const job = await prisma.job.update({
         where: { id },
         data: { status: status.toLowerCase() }
       });
+      eventBus.broadcast('job_assigned', job);
+      return job;
     }
   }
 };
