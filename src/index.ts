@@ -23,10 +23,14 @@ import dispatchRoutes from './routes/dispatchRoutes';
 import propertyRoutes from './routes/propertyRoutes';
 import { eventBus } from './services/eventBus';
 
+import fastifyLib from 'fastify';
+import fastifyExpress from '@fastify/express';
+
 dotenv.config();
 
 const startServer = async () => {
-  const app = express();
+  const expressApp = express();
+  const app = expressApp; // temp alias for routes
   const port = process.env.PORT || 8000;
 
   // Initialize cron jobs
@@ -84,7 +88,12 @@ const startServer = async () => {
     res.json({ status: 'ok', service: 'graphql-api' });
   });
 
-  app.listen(port, () => {
+  const fastify = fastifyLib({ logger: true });
+  await fastify.register(fastifyExpress);
+  fastify.use(expressApp);
+  
+  fastify.listen({ port: typeof port === 'string' ? parseInt(port) : port, host: '0.0.0.0' }, () => {
+    console.log(`Fastify wrapper running on port ${port}`);
     console.log(`GraphQL API running on port ${port} at /graphql`);
   });
 };

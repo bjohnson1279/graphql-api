@@ -220,6 +220,64 @@ type Query {
   quotes: [Quote!]!
   financialReport: FinancialReport!
   serviceAgreement(id: UUID!): ServiceAgreement
+
+  # Marketing
+  campaigns: [Campaign!]!
+  campaign(id: UUID!): Campaign
+
+  # Inventory
+  inventoryItems: [InventoryItem!]!
+  inventoryItem(id: UUID!): InventoryItem
+  purchaseOrders: [PurchaseOrder!]!
+}
+
+type Campaign {
+  id: UUID!
+  tenantId: UUID!
+  name: String!
+  status: String!
+  budget: Float
+  startDate: DateTime
+  endDate: DateTime
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type AutomatedFollowup {
+  id: UUID!
+  tenantId: UUID!
+  customerId: UUID!
+  campaignId: UUID
+  sequenceType: String!
+  scheduledDate: DateTime!
+  sentStatus: String!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type InventoryItem {
+  id: UUID!
+  tenantId: UUID!
+  name: String!
+  sku: String!
+  quantity: Int!
+  minimumThreshold: Int!
+  unitCost: Float
+  location: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type PurchaseOrder {
+  id: UUID!
+  tenantId: UUID!
+  itemId: UUID!
+  item: InventoryItem
+  quantity: Int!
+  status: String!
+  expectedDeliveryDate: DateTime
+  createdAt: DateTime!
+  updatedAt: DateTime!
 }
 
 type Mutation {
@@ -239,5 +297,13 @@ type Mutation {
   emergencyDispatch(propertyId: UUID!, jobId: UUID!): DispatchResponse!
   generateAgreement(tenantId: UUID!, customerId: UUID!, propertyId: UUID!, cadence: String!, recurringAmount: Float!, startDate: DateTime!): ServiceAgreement!
   signAgreement(id: UUID!, signatureSvg: String!): ServiceAgreement!
+
+  # Marketing
+  createCampaign(name: String!, budget: Float, startDate: DateTime, endDate: DateTime): Campaign!
+  
+  # Inventory
+  createInventoryItem(name: String!, sku: String!, quantity: Int, minimumThreshold: Int, unitCost: Float, location: String): InventoryItem!
+  updateInventoryQuantity(id: UUID!, quantityDelta: Int!): InventoryItem!
+  createPurchaseOrder(itemId: UUID!, quantity: Int!, expectedDeliveryDate: DateTime): PurchaseOrder!
 }
 `;

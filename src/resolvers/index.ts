@@ -9,6 +9,8 @@ import { analyticsResolvers } from './analyticsResolvers';
 import { financeResolvers } from './financeResolvers';
 import { dispatchResolvers } from './dispatchResolvers';
 import { agreementResolvers } from './agreementResolvers';
+import { marketingResolvers } from './marketingResolvers';
+import { inventoryResolvers } from './inventoryResolvers';
 
 export const resolvers = {
   Query: {
@@ -22,6 +24,8 @@ export const resolvers = {
     ...analyticsResolvers.Query,
     ...financeResolvers.Query,
     ...agreementResolvers.Query,
+    ...marketingResolvers.Query,
+    ...inventoryResolvers.Query,
   },
   Mutation: {
     ...jobResolvers.Mutation,
@@ -31,5 +35,8 @@ export const resolvers = {
     ...financeResolvers.Mutation,
     ...dispatchResolvers.Mutation,
     ...agreementResolvers.Mutation,
+    ...marketingResolvers.Mutation,
+    ...inventoryResolvers.Mutation,
   },
+  PurchaseOrder: inventoryResolvers.PurchaseOrder,
 };
