@@ -12,6 +12,7 @@ import { contractResolvers } from '../domains/crm/contractResolvers';
 import { canvassResolvers } from '../domains/sales/resolvers';
 import { agreementResolvers } from '../domains/sales/agreementResolvers';
 import { marketingResolvers } from '../domains/sales/marketingResolvers';
+import { territoryResolvers } from '../domains/sales/territoryResolvers';
 
 import { hrResolvers } from '../domains/hr/resolvers';
 import { analyticsResolvers } from '../domains/analytics/resolvers';
@@ -30,6 +31,7 @@ export const resolvers = {
     ...agreementResolvers.Query,
     ...marketingResolvers.Query,
     ...inventoryResolvers.Query,
+    ...territoryResolvers.Query,
   },
   Mutation: {
     ...jobResolvers.Mutation,
@@ -41,6 +43,11 @@ export const resolvers = {
     ...agreementResolvers.Mutation,
     ...marketingResolvers.Mutation,
     ...inventoryResolvers.Mutation,
+    ...territoryResolvers.Mutation,
   },
   PurchaseOrder: inventoryResolvers.PurchaseOrder,
+  ChemicalApplicationLog: inventoryResolvers.ChemicalApplicationLog,
+  Territory: territoryResolvers.Territory,
+  DoNotKnockRecord: territoryResolvers.DoNotKnockRecord,
+  CanvassPin: territoryResolvers.CanvassPin,
 };

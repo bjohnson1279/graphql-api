@@ -57,10 +57,70 @@ type Job {
 type CanvassPin {
   id: UUID!
   salesRepId: UUID!
+  territoryId: UUID
+  territory: Territory
+  isDoNotKnock: Boolean
   lat: Float!
   lng: Float!
   status: String!
   salesRep: User
+}
+
+type Territory {
+  id: UUID!
+  tenantId: UUID!
+  name: String!
+  description: String
+  assignedRepId: UUID
+  assignedRep: User
+  color: String
+  polygonCoordinates: JSON!
+  quotaTarget: Float
+  isActive: Boolean!
+  stats: TerritoryStats
+  canvassPins: [CanvassPin!]
+  doNotKnockRecords: [DoNotKnockRecord!]
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type TerritoryStats {
+  totalPins: Int!
+  pitched: Int!
+  sold: Int!
+  notHome: Int!
+  notInterested: Int!
+  dnkCount: Int!
+  conversionRate: Int!
+  penetrationRate: Int!
+}
+
+type TerritoryAnalytics {
+  territoryId: UUID!
+  name: String!
+  assignedRep: User
+  quotaTarget: Float!
+  dealsClosed: Int!
+  quotaAttainmentPercent: Int!
+  totalDoorsKnocked: Int!
+  leadsPitched: Int!
+  notHomeCount: Int!
+  notInterestedCount: Int!
+  doNotKnockCount: Int!
+  penetrationRate: Float!
+}
+
+type DoNotKnockRecord {
+  id: UUID!
+  tenantId: UUID!
+  territoryId: UUID
+  territory: Territory
+  address: String!
+  lat: Float
+  lng: Float
+  reason: String
+  expiresAt: DateTime
+  createdAt: DateTime!
 }
 
 type Commission {
@@ -231,6 +291,12 @@ type Query {
   purchaseOrders: [PurchaseOrder!]!
   chemicalLogs(jobId: UUID, technicianId: UUID): [ChemicalApplicationLog!]!
   epaReport(startDate: DateTime, endDate: DateTime, chemicalName: String): EpaReport!
+
+  # Sales Territories & DNK
+  territories: [Territory!]!
+  territory(id: UUID!): Territory
+  territoryAnalytics(id: UUID!): TerritoryAnalytics!
+  doNotKnockRecords: [DoNotKnockRecord!]!
 }
 
 type Campaign {
@@ -360,5 +426,35 @@ type Mutation {
     weatherConditions: JSON
     photoUrl: String
   ): ChemicalApplicationResponse!
+
+  # Sales Territories & DNK
+  createTerritory(
+    name: String!
+    description: String
+    assignedRepId: UUID
+    color: String
+    polygonCoordinates: JSON!
+    quotaTarget: Float
+  ): Territory!
+  updateTerritory(
+    id: UUID!
+    name: String
+    description: String
+    assignedRepId: UUID
+    color: String
+    polygonCoordinates: JSON
+    quotaTarget: Float
+    isActive: Boolean
+  ): Territory!
+  deleteTerritory(id: UUID!): Boolean!
+  createDoNotKnock(
+    address: String!
+    lat: Float
+    lng: Float
+    reason: String
+    territoryId: UUID
+    expiresAt: DateTime
+  ): DoNotKnockRecord!
+  deleteDoNotKnock(id: UUID!): Boolean!
 }
 `;
