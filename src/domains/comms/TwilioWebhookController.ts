@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import twilio from 'twilio';
-import { eventBus } from '../services/eventBus';
+import { eventBus } from './eventBus';
 
 const prisma = new PrismaClient();
 

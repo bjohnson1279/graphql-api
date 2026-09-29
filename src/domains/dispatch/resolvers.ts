@@ -1,5 +1,5 @@
 import { PrismaClient, TechStatus } from '@prisma/client';
-import { eventBus } from '../services/eventBus';
+import { eventBus } from '../comms/eventBus';
 
 const prisma = new PrismaClient();
 

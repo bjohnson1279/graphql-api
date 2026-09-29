@@ -1,5 +1,5 @@
 import cron from 'node-cron';
-import { HealthScoreService } from '../services/HealthScoreService';
+import { HealthScoreService } from './HealthScoreService';
 
 const healthScoreService = new HealthScoreService();
 

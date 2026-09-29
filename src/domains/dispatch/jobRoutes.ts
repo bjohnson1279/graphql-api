@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getJobs, updateJob, createJob } from '../controllers/jobController';
+import { getJobs, updateJob, createJob } from './jobController';
 
 const router = Router();
 

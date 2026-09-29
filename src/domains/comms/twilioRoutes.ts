@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { TwilioWebhookController } from '../controllers/TwilioWebhookController';
+import { TwilioWebhookController } from './TwilioWebhookController';
 import express from 'express';
 
 const router = Router();

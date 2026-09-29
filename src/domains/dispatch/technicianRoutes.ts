@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getTechnicians } from '../controllers/technicianController';
+import { getTechnicians } from './technicianController';
 
 const router = Router();
 router.get('/', getTechnicians);

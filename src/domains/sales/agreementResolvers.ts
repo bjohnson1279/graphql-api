@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { AgreementService } from '../services/AgreementService';
+import { AgreementService } from './AgreementService';
 import path from 'path';
 import fs from 'fs';
 

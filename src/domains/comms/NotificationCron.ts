@@ -1,6 +1,6 @@
 import cron from 'node-cron';
 import { PrismaClient } from '@prisma/client';
-import { NotificationService } from '../services/NotificationService';
+import { NotificationService } from './NotificationService';
 
 const prisma = new PrismaClient();
 const notificationService = new NotificationService();

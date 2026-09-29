@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getContracts } from '../controllers/contractController';
+import { getContracts } from './contractController';
 
 const router = Router();
 

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getCustomers, getCustomer } from '../controllers/customerController';
+import { getCustomers, getCustomer } from './customerController';
 
 const router = Router();
 router.get('/', getCustomers);

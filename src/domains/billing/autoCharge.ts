@@ -1,5 +1,5 @@
 import cron from 'node-cron';
-import { stripeService } from '../services/stripeService';
+import { stripeService } from './stripeService';
 
 export const startAutoChargeCron = () => {
   cron.schedule('0 0 * * *', async () => {

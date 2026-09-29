@@ -1,16 +1,20 @@
-import { jobResolvers } from './jobResolvers';
-import { contractResolvers } from './contractResolvers';
-import { commissionResolvers } from './commissionResolvers';
-import { customerResolvers } from './customerResolvers';
-import { canvassResolvers } from './canvassResolvers';
-import { technicianResolvers } from './technicianResolvers';
-import { hrResolvers } from './hrResolvers';
-import { analyticsResolvers } from './analyticsResolvers';
-import { financeResolvers } from './financeResolvers';
-import { dispatchResolvers } from './dispatchResolvers';
-import { agreementResolvers } from './agreementResolvers';
-import { marketingResolvers } from './marketingResolvers';
-import { inventoryResolvers } from './inventoryResolvers';
+import { jobResolvers } from '../domains/dispatch/jobResolvers';
+import { dispatchResolvers } from '../domains/dispatch/resolvers';
+import { technicianResolvers } from '../domains/dispatch/technicianResolvers';
+import { inventoryResolvers } from '../domains/dispatch/inventoryResolvers';
+
+import { financeResolvers } from '../domains/billing/resolvers';
+import { commissionResolvers } from '../domains/billing/commissionResolvers';
+
+import { customerResolvers } from '../domains/crm/resolvers';
+import { contractResolvers } from '../domains/crm/contractResolvers';
+
+import { canvassResolvers } from '../domains/sales/resolvers';
+import { agreementResolvers } from '../domains/sales/agreementResolvers';
+import { marketingResolvers } from '../domains/sales/marketingResolvers';
+
+import { hrResolvers } from '../domains/hr/resolvers';
+import { analyticsResolvers } from '../domains/analytics/resolvers';
 
 export const resolvers = {
   Query: {

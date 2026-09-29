@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { getStaff, getCourses, assignCertification } from '../controllers/hrController';
+import { getStaff, getCourses, assignCertification } from './hrController';
 
-import { OnboardingController, upload } from '../controllers/OnboardingController';
+import { OnboardingController, upload } from './OnboardingController';
 
 const router = Router();
 router.get('/staff', getStaff);

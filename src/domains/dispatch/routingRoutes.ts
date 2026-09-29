@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { RoutingService } from '../services/RoutingService';
+import { RoutingService } from './RoutingService';
 
 const router = Router();
 const routingService = new RoutingService();

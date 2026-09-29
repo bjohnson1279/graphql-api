@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { generateAgreement, signAgreement, downloadAgreement } from '../controllers/AgreementController';
+import { generateAgreement, signAgreement, downloadAgreement } from './AgreementController';
 
 const router = Router();
 

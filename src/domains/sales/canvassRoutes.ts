@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getCanvassPins } from '../controllers/canvassController';
+import { getCanvassPins } from './canvassController';
 
 const router = Router();
 router.get('/pins', getCanvassPins);

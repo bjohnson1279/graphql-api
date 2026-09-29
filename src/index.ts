@@ -3,25 +3,29 @@ import { expressMiddleware } from '@apollo/server/express4';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import path from 'path';
 import { graphqlUploadExpress } from 'graphql-upload-minimal';
 import { typeDefs } from './typeDefs';
 import { resolvers } from './resolvers';
-import twilioRoutes from './routes/twilioRoutes';
-import { startNotificationCron } from './cron/NotificationCron';
-import { startHealthScoreCron } from './cron/HealthScoreCron';
-import { startJobGenerationCron } from './cron/JobGenerationCron';
-import canvassRoutes from './routes/canvassRoutes';
-import contractRoutes from './routes/contractRoutes';
-import customerRoutes from './routes/customerRoutes';
-import financeRoutes from './routes/financeRoutes';
-import hrRoutes from './routes/hrRoutes';
-import jobRoutes from './routes/jobRoutes';
-import routingRoutes from './routes/routingRoutes';
-import technicianRoutes from './routes/technicianRoutes';
-import agreementRoutes from './routes/agreementRoutes';
-import dispatchRoutes from './routes/dispatchRoutes';
-import propertyRoutes from './routes/propertyRoutes';
-import { eventBus } from './services/eventBus';
+
+// Domain imports
+import { startNotificationCron } from './domains/comms/NotificationCron';
+import { startHealthScoreCron } from './domains/crm/HealthScoreCron';
+import { startJobGenerationCron } from './domains/dispatch/JobGenerationCron';
+
+import twilioRoutes from './domains/comms/twilioRoutes';
+import canvassRoutes from './domains/sales/canvassRoutes';
+import agreementRoutes from './domains/sales/agreementRoutes';
+import contractRoutes from './domains/crm/contractRoutes';
+import customerRoutes from './domains/crm/customerRoutes';
+import financeRoutes from './domains/billing/financeRoutes';
+import hrRoutes from './domains/hr/hrRoutes';
+import jobRoutes from './domains/dispatch/jobRoutes';
+import routingRoutes from './domains/dispatch/routingRoutes';
+import technicianRoutes from './domains/dispatch/technicianRoutes';
+import dispatchRoutes from './domains/dispatch/routes';
+import propertyRoutes from './domains/dispatch/propertyRoutes';
+import { eventBus } from './domains/comms/eventBus';
 
 import fastifyLib from 'fastify';
 import fastifyExpress from '@fastify/express';
@@ -63,7 +67,7 @@ const startServer = async () => {
   app.use('/api/v1/dispatch', dispatchRoutes);
   app.use('/api/v1/properties', propertyRoutes);
 
-  app.use('/uploads', express.static(require('path').join(__dirname, '../../express-api/uploads')));
+  app.use('/uploads', express.static(path.join(__dirname, '../../express-api/uploads')));
   
   app.use(
     '/graphql',
@@ -91,11 +95,12 @@ const startServer = async () => {
   const fastify = fastifyLib({ logger: true });
   await fastify.register(fastifyExpress);
   fastify.use(expressApp);
-  
+
   fastify.listen({ port: typeof port === 'string' ? parseInt(port) : port, host: '0.0.0.0' }, () => {
-    console.log(`Fastify wrapper running on port ${port}`);
-    console.log(`GraphQL API running on port ${port} at /graphql`);
+    console.log(`Fastify/GraphQL Server ready at http://localhost:${port}/graphql`);
   });
 };
 
-startServer().catch((err) => console.error(err));
+startServer().catch((err) => {
+  console.error('Error starting server:', err);
+});
