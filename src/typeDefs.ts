@@ -225,10 +225,12 @@ type Query {
   campaigns: [Campaign!]!
   campaign(id: UUID!): Campaign
 
-  # Inventory
+  # Inventory & Chemical
   inventoryItems: [InventoryItem!]!
   inventoryItem(id: UUID!): InventoryItem
   purchaseOrders: [PurchaseOrder!]!
+  chemicalLogs(jobId: UUID, technicianId: UUID): [ChemicalApplicationLog!]!
+  epaReport(startDate: DateTime, endDate: DateTime, chemicalName: String): EpaReport!
 }
 
 type Campaign {
@@ -280,6 +282,47 @@ type PurchaseOrder {
   updatedAt: DateTime!
 }
 
+type ChemicalApplicationLog {
+  id: UUID!
+  jobId: UUID!
+  technicianId: UUID!
+  chemicalName: String!
+  epaRegistrationNo: String
+  inventoryItemId: UUID
+  quantityUsed: Float!
+  unit: String!
+  targetPests: JSON
+  weatherConditions: JSON
+  appliedAt: DateTime!
+  photoUrl: String
+  job: Job
+  technician: Technician
+  inventoryItem: InventoryItem
+}
+
+type EpaUsageSummary {
+  chemicalName: String!
+  epaRegistrationNo: String
+  totalQuantity: Float!
+  unit: String!
+  applicationCount: Int!
+  targetPests: [String!]!
+}
+
+type EpaReport {
+  totalApplications: Int!
+  summary: [EpaUsageSummary!]!
+  records: [ChemicalApplicationLog!]!
+}
+
+type ChemicalApplicationResponse {
+  success: Boolean!
+  log: ChemicalApplicationLog!
+  inventoryUpdated: Boolean!
+  lowStockWarning: Boolean!
+  purchaseOrderDrafted: PurchaseOrder
+}
+
 type Mutation {
   createJob(tenantId: UUID!, customerId: UUID!, propertyId: UUID!, scheduledStart: DateTime): Job!
   updateJobStatus(id: UUID!, status: JobStatus!): Job!
@@ -301,9 +344,21 @@ type Mutation {
   # Marketing
   createCampaign(name: String!, budget: Float, startDate: DateTime, endDate: DateTime): Campaign!
   
-  # Inventory
+  # Inventory & Chemical
   createInventoryItem(name: String!, sku: String!, quantity: Int, minimumThreshold: Int, unitCost: Float, location: String): InventoryItem!
   updateInventoryQuantity(id: UUID!, quantityDelta: Int!): InventoryItem!
   createPurchaseOrder(itemId: UUID!, quantity: Int!, expectedDeliveryDate: DateTime): PurchaseOrder!
+  recordChemicalApplication(
+    jobId: UUID!
+    technicianId: UUID!
+    chemicalName: String!
+    quantityUsed: Float!
+    unit: String!
+    epaRegistrationNo: String
+    inventoryItemId: UUID
+    targetPests: JSON
+    weatherConditions: JSON
+    photoUrl: String
+  ): ChemicalApplicationResponse!
 }
 `;
