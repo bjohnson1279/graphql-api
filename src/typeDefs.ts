@@ -306,6 +306,7 @@ type Query {
   # AI Pest Risk Scoring & Heatmap
   propertyPestRisk(propertyId: UUID!): PestRiskPrediction!
   pestRiskHeatmap: [PestRiskHeatmapPoint!]!
+  pestRiskClimate(lat: Float, lng: Float): ClimateData!
 }
 
 
@@ -520,6 +521,26 @@ type PestRiskPredictionFactors {
   lastChemicalUsed: String!
   weatherConditionSummary: String!
   propertyVulnerability: String!
+  temperature: Float
+  humidity: Float
+  precipitation: Float
+  windSpeed: Float
+  climateSource: String
+}
+
+type ClimateData {
+  latitude: Float!
+  longitude: Float!
+  temperature: Float!
+  temperatureUnit: String!
+  relativeHumidity: Float!
+  precipitation: Float!
+  windSpeed: Float!
+  weatherCode: Int!
+  conditionSummary: String!
+  pestActivityImpact: String!
+  source: String!
+  cached: Boolean!
 }
 
 type PestRiskPrediction {

@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { PestRiskService } from './pestRiskService';
+import { ClimateService } from './ClimateService';
 
 const prisma = new PrismaClient();
 
@@ -72,6 +73,12 @@ export const analyticsResolvers = {
     pestRiskHeatmap: async (_: any, __: any, context: any) => {
       const tenantId = context?.tenantId || '3fa85f64-5717-4562-b3fc-2c963f66afa6';
       return await PestRiskService.getHeatmapData(tenantId);
+    },
+
+    pestRiskClimate: async (_: any, args: { lat?: number; lng?: number }) => {
+      const lat = args.lat !== undefined ? args.lat : 39.7817;
+      const lng = args.lng !== undefined ? args.lng : -89.6501;
+      return await ClimateService.getClimateData(lat, lng);
     }
   },
 
