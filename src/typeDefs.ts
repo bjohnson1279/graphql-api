@@ -297,6 +297,11 @@ type Query {
   territory(id: UUID!): Territory
   territoryAnalytics(id: UUID!): TerritoryAnalytics!
   doNotKnockRecords: [DoNotKnockRecord!]!
+
+  # Live Chat & Communications
+  chatConversations(status: String, customerId: UUID, assignedCsrId: UUID): [ChatConversation!]!
+  chatConversation(id: UUID!): ChatConversation
+  cannedResponses: [CannedResponse!]!
 }
 
 type Campaign {
@@ -456,5 +461,49 @@ type Mutation {
     expiresAt: DateTime
   ): DoNotKnockRecord!
   deleteDoNotKnock(id: UUID!): Boolean!
+
+  # Live Chat & Communications
+  createChatConversation(customerId: UUID!, subject: String, initialMessage: String, senderType: String, senderName: String): ChatConversation!
+  sendChatMessage(conversationId: UUID!, senderType: String, senderId: UUID, senderName: String, messageText: String!): ChatMessage!
+  updateChatConversationStatus(id: UUID!, status: String, assignedCsrId: UUID): ChatConversation!
+  createCannedResponse(shortcut: String!, title: String!, category: String, content: String!): CannedResponse!
+}
+
+type ChatConversation {
+  id: UUID!
+  tenantId: UUID!
+  customerId: UUID!
+  assignedCsrId: UUID
+  status: String!
+  subject: String
+  lastMessageAt: DateTime
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  customer: Customer
+  assignedCsr: User
+  messages: [ChatMessage!]
+  unreadCount: Int
+}
+
+type ChatMessage {
+  id: UUID!
+  tenantId: UUID!
+  conversationId: UUID!
+  senderType: String!
+  senderId: UUID
+  senderName: String
+  messageText: String!
+  isRead: Boolean!
+  createdAt: DateTime!
+}
+
+type CannedResponse {
+  id: UUID!
+  tenantId: UUID!
+  shortcut: String!
+  title: String!
+  category: String!
+  content: String!
+  createdAt: DateTime!
 }
 `;

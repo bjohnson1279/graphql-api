@@ -16,6 +16,7 @@ import { territoryResolvers } from '../domains/sales/territoryResolvers';
 
 import { hrResolvers } from '../domains/hr/resolvers';
 import { analyticsResolvers } from '../domains/analytics/resolvers';
+import { chatResolvers } from '../domains/comms/chatResolvers';
 
 export const resolvers = {
   Query: {
@@ -32,6 +33,7 @@ export const resolvers = {
     ...marketingResolvers.Query,
     ...inventoryResolvers.Query,
     ...territoryResolvers.Query,
+    ...chatResolvers.Query,
   },
   Mutation: {
     ...jobResolvers.Mutation,
@@ -44,6 +46,7 @@ export const resolvers = {
     ...marketingResolvers.Mutation,
     ...inventoryResolvers.Mutation,
     ...territoryResolvers.Mutation,
+    ...chatResolvers.Mutation,
   },
   PurchaseOrder: inventoryResolvers.PurchaseOrder,
   ChemicalApplicationLog: inventoryResolvers.ChemicalApplicationLog,
