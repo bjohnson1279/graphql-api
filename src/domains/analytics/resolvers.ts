@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { PestRiskService } from './pestRiskService';
 
 const prisma = new PrismaClient();
 
@@ -61,6 +62,29 @@ export const analyticsResolvers = {
         techLeaderboard: Object.values(techLeaderboard).sort((a, b) => b.count - a.count).slice(0, 5),
         salesLeaderboard: Object.values(salesLeaderboard).sort((a, b) => b.revenue - a.revenue).slice(0, 5)
       };
+    },
+
+    propertyPestRisk: async (_: any, args: { propertyId: string }, context: any) => {
+      const tenantId = context?.tenantId || '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+      return await PestRiskService.calculatePropertyRisk(args.propertyId, tenantId);
+    },
+
+    pestRiskHeatmap: async (_: any, __: any, context: any) => {
+      const tenantId = context?.tenantId || '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+      return await PestRiskService.getHeatmapData(tenantId);
+    }
+  },
+
+  Mutation: {
+    recalculatePestRisks: async (_: any, __: any, context: any) => {
+      const tenantId = context?.tenantId || '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+      const records = await PestRiskService.getHeatmapData(tenantId);
+      return {
+        success: true,
+        count: records.length,
+        records
+      };
     }
   }
 };
+

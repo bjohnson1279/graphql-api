@@ -302,7 +302,12 @@ type Query {
   chatConversations(status: String, customerId: UUID, assignedCsrId: UUID): [ChatConversation!]!
   chatConversation(id: UUID!): ChatConversation
   cannedResponses: [CannedResponse!]!
+
+  # AI Pest Risk Scoring & Heatmap
+  propertyPestRisk(propertyId: UUID!): PestRiskPrediction!
+  pestRiskHeatmap: [PestRiskHeatmapPoint!]!
 }
+
 
 type Campaign {
   id: UUID!
@@ -467,6 +472,9 @@ type Mutation {
   sendChatMessage(conversationId: UUID!, senderType: String, senderId: UUID, senderName: String, messageText: String!): ChatMessage!
   updateChatConversationStatus(id: UUID!, status: String, assignedCsrId: UUID): ChatConversation!
   createCannedResponse(shortcut: String!, title: String!, category: String, content: String!): CannedResponse!
+
+  # AI Pest Risk Scoring
+  recalculatePestRisks: RecalculatePestRisksResponse!
 }
 
 type ChatConversation {
@@ -506,4 +514,50 @@ type CannedResponse {
   content: String!
   createdAt: DateTime!
 }
+
+type PestRiskPredictionFactors {
+  daysSinceLastTreatment: Int!
+  lastChemicalUsed: String!
+  weatherConditionSummary: String!
+  propertyVulnerability: String!
+}
+
+type PestRiskPrediction {
+  propertyId: UUID!
+  address: String!
+  lat: Float!
+  lng: Float!
+  overallRiskScore: Int!
+  riskLevel: String!
+  primaryTargetPest: String!
+  resurgenceProbability: Float!
+  daysToProjectedResurgence: Int!
+  weatherRiskFactor: Float!
+  chemicalDecayFactor: Float!
+  seasonalVector: String!
+  recommendedTreatment: String!
+  upsellRecommendation: String
+  factors: PestRiskPredictionFactors!
+}
+
+type PestRiskHeatmapPoint {
+  propertyId: UUID!
+  address: String!
+  lat: Float!
+  lng: Float!
+  overallRiskScore: Int!
+  riskLevel: String!
+  primaryTargetPest: String!
+  resurgenceProbability: Float!
+  daysToProjectedResurgence: Int!
+  recommendedTreatment: String!
+  upsellRecommendation: String
+}
+
+type RecalculatePestRisksResponse {
+  success: Boolean!
+  count: Int!
+  records: [PestRiskHeatmapPoint!]!
+}
 `;
+

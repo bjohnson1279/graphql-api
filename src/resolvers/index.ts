@@ -47,7 +47,10 @@ export const resolvers = {
     ...inventoryResolvers.Mutation,
     ...territoryResolvers.Mutation,
     ...chatResolvers.Mutation,
+    ...analyticsResolvers.Mutation,
   },
+
+
   PurchaseOrder: inventoryResolvers.PurchaseOrder,
   ChemicalApplicationLog: inventoryResolvers.ChemicalApplicationLog,
   Territory: territoryResolvers.Territory,
