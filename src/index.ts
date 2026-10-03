@@ -7,7 +7,8 @@ import path from 'path';
 import { graphqlUploadExpress } from 'graphql-upload-minimal';
 import { typeDefs } from './typeDefs';
 import { resolvers } from './resolvers';
-
+import { apiLimiter } from './shared/middleware/rateLimiter';
+import { usageMetering } from './shared/middleware/usageMetering';
 // Domain imports
 import { startNotificationCron } from './domains/comms/NotificationCron';
 import { startHealthScoreCron } from './domains/crm/HealthScoreCron';
@@ -53,6 +54,10 @@ const startServer = async () => {
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
   
+  app.set('trust proxy', 1);
+  app.use('/api', apiLimiter, usageMetering);
+  app.use('/graphql', apiLimiter, usageMetering);
+
   // REST routes
   app.use('/api/canvass', canvassRoutes);
   app.use('/api/contracts', contractRoutes);
