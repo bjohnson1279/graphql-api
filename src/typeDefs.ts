@@ -276,6 +276,34 @@ type AuditLog {
   createdAt: DateTime!
 }
 
+type SurveyResponse {
+  id: UUID!
+  npsScore: Int
+  comments: String
+  respondedAt: DateTime!
+}
+
+type Survey {
+  id: UUID!
+  customerId: UUID!
+  customer: Customer
+  jobId: UUID
+  technicianId: UUID
+  status: String!
+  sentAt: DateTime!
+  expiresAt: DateTime
+  response: SurveyResponse
+}
+
+type NpsDashboard {
+  npsScore: Int!
+  avgScore: Float!
+  total: Int!
+  promoters: Int!
+  passives: Int!
+  detractors: Int!
+}
+
 type Query {
   auditLogs(entityId: UUID): [AuditLog!]!
   jobs(status: JobStatus): [Job!]!
@@ -321,6 +349,10 @@ type Query {
   propertyPestRisk(propertyId: UUID!): PestRiskPrediction!
   pestRiskHeatmap: [PestRiskHeatmapPoint!]!
   pestRiskClimate(lat: Float, lng: Float): ClimateData!
+
+  # Surveys & NPS
+  surveys: [Survey!]!
+  npsDashboard: NpsDashboard!
 }
 
 
@@ -490,6 +522,10 @@ type Mutation {
 
   # AI Pest Risk Scoring
   recalculatePestRisks: RecalculatePestRisksResponse!
+
+  # Surveys & NPS
+  createSurvey(tenantId: UUID!, customerId: UUID!, jobId: UUID, technicianId: UUID): Survey!
+  submitSurveyResponse(surveyId: UUID!, npsScore: Int!, comments: String): SurveyResponse!
 }
 
 type ChatConversation {

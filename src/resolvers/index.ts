@@ -8,6 +8,7 @@ import { commissionResolvers } from '../domains/billing/commissionResolvers';
 
 import { customerResolvers } from '../domains/crm/resolvers';
 import { contractResolvers } from '../domains/crm/contractResolvers';
+import { surveyResolvers } from '../domains/crm/surveyResolvers';
 
 import { canvassResolvers } from '../domains/sales/resolvers';
 import { agreementResolvers } from '../domains/sales/agreementResolvers';
@@ -24,6 +25,7 @@ export const resolvers = {
     ...contractResolvers.Query,
     ...commissionResolvers.Query,
     ...customerResolvers.Query,
+    ...surveyResolvers.Query,
     ...canvassResolvers.Query,
     ...technicianResolvers.Query,
     ...hrResolvers.Query,
@@ -48,6 +50,7 @@ export const resolvers = {
     ...territoryResolvers.Mutation,
     ...chatResolvers.Mutation,
     ...analyticsResolvers.Mutation,
+    ...surveyResolvers.Mutation,
   },
 
 
