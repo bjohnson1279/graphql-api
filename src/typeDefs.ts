@@ -262,8 +262,22 @@ type ServiceAgreement {
   contractId: UUID
   createdAt: DateTime!
 }
+type AuditLog {
+  id: UUID!
+  tenantId: UUID!
+  actorId: UUID
+  actorRole: String
+  action: String!
+  entityType: String!
+  entityId: UUID!
+  oldValues: JSON
+  newValues: JSON
+  ipAddress: String
+  createdAt: DateTime!
+}
 
 type Query {
+  auditLogs(entityId: UUID): [AuditLog!]!
   jobs(status: JobStatus): [Job!]!
   serviceContracts(customerId: UUID): [ServiceContract!]!
   commissions(salesRepId: UUID): [Commission!]!

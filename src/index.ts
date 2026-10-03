@@ -9,6 +9,7 @@ import { typeDefs } from './typeDefs';
 import { resolvers } from './resolvers';
 import { apiLimiter } from './shared/middleware/rateLimiter';
 import { usageMetering } from './shared/middleware/usageMetering';
+import { auditMiddleware } from './shared/middleware/auditMiddleware';
 // Domain imports
 import { startNotificationCron } from './domains/comms/NotificationCron';
 import { startHealthScoreCron } from './domains/crm/HealthScoreCron';
@@ -55,8 +56,8 @@ const startServer = async () => {
   app.use(express.urlencoded({ extended: true }));
   
   app.set('trust proxy', 1);
-  app.use('/api', apiLimiter, usageMetering);
-  app.use('/graphql', apiLimiter, usageMetering);
+  app.use('/api', apiLimiter, usageMetering, auditMiddleware);
+  app.use('/graphql', apiLimiter, usageMetering, auditMiddleware);
 
   // REST routes
   app.use('/api/canvass', canvassRoutes);

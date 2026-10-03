@@ -4,6 +4,14 @@ const prisma = new PrismaClient();
 
 export const customerResolvers = {
   Query: {
+    auditLogs: async (_: any, { entityId }: { entityId?: string }) => {
+      const where = entityId ? { entityId } : {};
+      return await prisma.auditLog.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: 50
+      });
+    },
     customers: async () => {
       return await prisma.customer.findMany({
         include: {
