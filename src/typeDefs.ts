@@ -304,7 +304,13 @@ type NpsDashboard {
   detractors: Int!
 }
 
+type BookingSlot {
+  time: String!
+  available: Boolean!
+}
+
 type Query {
+  bookingSlots(date: String!): [BookingSlot!]!
   auditLogs(entityId: UUID): [AuditLog!]!
   jobs(status: JobStatus): [Job!]!
   serviceContracts(customerId: UUID): [ServiceContract!]!
@@ -447,6 +453,7 @@ type ChemicalApplicationResponse {
 }
 
 type Mutation {
+  createBooking(tenantId: UUID!, customerId: UUID!, propertyId: UUID!, date: String!, time: String!, notes: String): Job!
   createJob(tenantId: UUID!, customerId: UUID!, propertyId: UUID!, scheduledStart: DateTime): Job!
   updateJobStatus(id: UUID!, status: JobStatus!): Job!
   createCanvassPin(salesRepId: UUID!, lat: Float!, lng: Float!, status: String!): CanvassPin!

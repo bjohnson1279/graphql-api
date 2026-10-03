@@ -2,6 +2,7 @@ import { jobResolvers } from '../domains/dispatch/jobResolvers';
 import { dispatchResolvers } from '../domains/dispatch/resolvers';
 import { technicianResolvers } from '../domains/dispatch/technicianResolvers';
 import { inventoryResolvers } from '../domains/dispatch/inventoryResolvers';
+import { bookingResolvers } from '../domains/dispatch/bookingResolvers';
 
 import { financeResolvers } from '../domains/billing/resolvers';
 import { commissionResolvers } from '../domains/billing/commissionResolvers';
@@ -21,6 +22,7 @@ import { chatResolvers } from '../domains/comms/chatResolvers';
 
 export const resolvers = {
   Query: {
+    ...bookingResolvers.Query,
     ...jobResolvers.Query,
     ...contractResolvers.Query,
     ...commissionResolvers.Query,
@@ -38,6 +40,7 @@ export const resolvers = {
     ...chatResolvers.Query,
   },
   Mutation: {
+    ...bookingResolvers.Mutation,
     ...jobResolvers.Mutation,
     ...canvassResolvers.Mutation,
     ...technicianResolvers.Mutation,
