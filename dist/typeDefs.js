@@ -51,6 +51,10 @@ type Job {
   status: String!
   scheduledStart: DateTime
   scheduledEnd: DateTime
+  actualArrival: DateTime
+  actualDeparture: DateTime
+  driveTimeMinutes: Int
+  onSiteTimeMinutes: Int
   customer: Customer
   property: Property
   technician: Technician
@@ -60,10 +64,70 @@ type Job {
 type CanvassPin {
   id: UUID!
   salesRepId: UUID!
+  territoryId: UUID
+  territory: Territory
+  isDoNotKnock: Boolean
   lat: Float!
   lng: Float!
   status: String!
   salesRep: User
+}
+
+type Territory {
+  id: UUID!
+  tenantId: UUID!
+  name: String!
+  description: String
+  assignedRepId: UUID
+  assignedRep: User
+  color: String
+  polygonCoordinates: JSON!
+  quotaTarget: Float
+  isActive: Boolean!
+  stats: TerritoryStats
+  canvassPins: [CanvassPin!]
+  doNotKnockRecords: [DoNotKnockRecord!]
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type TerritoryStats {
+  totalPins: Int!
+  pitched: Int!
+  sold: Int!
+  notHome: Int!
+  notInterested: Int!
+  dnkCount: Int!
+  conversionRate: Int!
+  penetrationRate: Int!
+}
+
+type TerritoryAnalytics {
+  territoryId: UUID!
+  name: String!
+  assignedRep: User
+  quotaTarget: Float!
+  dealsClosed: Int!
+  quotaAttainmentPercent: Int!
+  totalDoorsKnocked: Int!
+  leadsPitched: Int!
+  notHomeCount: Int!
+  notInterestedCount: Int!
+  doNotKnockCount: Int!
+  penetrationRate: Float!
+}
+
+type DoNotKnockRecord {
+  id: UUID!
+  tenantId: UUID!
+  territoryId: UUID
+  territory: Territory
+  address: String!
+  lat: Float
+  lng: Float
+  reason: String
+  expiresAt: DateTime
+  createdAt: DateTime!
 }
 
 type Commission {
@@ -205,9 +269,67 @@ type ServiceAgreement {
   contractId: UUID
   createdAt: DateTime!
 }
+type AuditLog {
+  id: UUID!
+  tenantId: UUID!
+  actorId: UUID
+  actorRole: String
+  action: String!
+  entityType: String!
+  entityId: UUID!
+  oldValues: JSON
+  newValues: JSON
+  ipAddress: String
+  createdAt: DateTime!
+}
+
+type SurveyResponse {
+  id: UUID!
+  npsScore: Int
+  comments: String
+  respondedAt: DateTime!
+}
+
+type Survey {
+  id: UUID!
+  customerId: UUID!
+  customer: Customer
+  jobId: UUID
+  technicianId: UUID
+  status: String!
+  sentAt: DateTime!
+  expiresAt: DateTime
+  response: SurveyResponse
+}
+
+type NpsDashboard {
+  npsScore: Int!
+  avgScore: Float!
+  total: Int!
+  promoters: Int!
+  passives: Int!
+  detractors: Int!
+}
+
+type BookingSlot {
+  time: String!
+  available: Boolean!
+}
+
+type CalendarEvent {
+  id: String!
+  title: String!
+  start: DateTime
+  end: DateTime
+  status: String!
+  color: String!
+}
 
 type Query {
+  bookingSlots(date: String!): [BookingSlot!]!
+  auditLogs(entityId: UUID): [AuditLog!]!
   jobs(status: JobStatus): [Job!]!
+  jobsCalendar(customerId: UUID): [CalendarEvent!]!
   serviceContracts(customerId: UUID): [ServiceContract!]!
   commissions(salesRepId: UUID): [Commission!]!
   customers: [Customer!]!
@@ -221,13 +343,142 @@ type Query {
   analyticsDashboard: AnalyticsDashboard!
   invoices: [Invoice!]!
   quotes: [Quote!]!
+  laborCostAnalytics: [LaborCostAnalytics!]!
   financialReport: FinancialReport!
   serviceAgreement(id: UUID!): ServiceAgreement
+
+  # Marketing
+  campaigns: [Campaign!]!
+  campaign(id: UUID!): Campaign
+
+  # Inventory & Chemical
+  inventoryItems: [InventoryItem!]!
+  inventoryItem(id: UUID!): InventoryItem
+  purchaseOrders: [PurchaseOrder!]!
+  chemicalLogs(jobId: UUID, technicianId: UUID): [ChemicalApplicationLog!]!
+  epaReport(startDate: DateTime, endDate: DateTime, chemicalName: String): EpaReport!
+
+  # Sales Territories & DNK
+  territories: [Territory!]!
+  territory(id: UUID!): Territory
+  territoryAnalytics(id: UUID!): TerritoryAnalytics!
+  doNotKnockRecords: [DoNotKnockRecord!]!
+
+  # Live Chat & Communications
+  chatConversations(status: String, customerId: UUID, assignedCsrId: UUID): [ChatConversation!]!
+  chatConversation(id: UUID!): ChatConversation
+  cannedResponses: [CannedResponse!]!
+
+  # AI Pest Risk Scoring & Heatmap
+  propertyPestRisk(propertyId: UUID!): PestRiskPrediction!
+  pestRiskHeatmap: [PestRiskHeatmapPoint!]!
+  pestRiskClimate(lat: Float, lng: Float): ClimateData!
+
+  # Surveys & NPS
+  surveys: [Survey!]!
+  npsDashboard: NpsDashboard!
+
+  # Reporting
+  generateReportUrl(type: String!, format: String!): String!
+}
+
+
+type Campaign {
+  id: UUID!
+  tenantId: UUID!
+  name: String!
+  status: String!
+  budget: Float
+  startDate: DateTime
+  endDate: DateTime
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type AutomatedFollowup {
+  id: UUID!
+  tenantId: UUID!
+  customerId: UUID!
+  campaignId: UUID
+  sequenceType: String!
+  scheduledDate: DateTime!
+  sentStatus: String!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type InventoryItem {
+  id: UUID!
+  tenantId: UUID!
+  name: String!
+  sku: String!
+  quantity: Int!
+  minimumThreshold: Int!
+  unitCost: Float
+  location: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type PurchaseOrder {
+  id: UUID!
+  tenantId: UUID!
+  itemId: UUID!
+  item: InventoryItem
+  quantity: Int!
+  status: String!
+  expectedDeliveryDate: DateTime
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type ChemicalApplicationLog {
+  id: UUID!
+  jobId: UUID!
+  technicianId: UUID!
+  chemicalName: String!
+  epaRegistrationNo: String
+  inventoryItemId: UUID
+  quantityUsed: Float!
+  unit: String!
+  targetPests: JSON
+  weatherConditions: JSON
+  appliedAt: DateTime!
+  photoUrl: String
+  job: Job
+  technician: Technician
+  inventoryItem: InventoryItem
+}
+
+type EpaUsageSummary {
+  chemicalName: String!
+  epaRegistrationNo: String
+  totalQuantity: Float!
+  unit: String!
+  applicationCount: Int!
+  targetPests: [String!]!
+}
+
+type EpaReport {
+  totalApplications: Int!
+  summary: [EpaUsageSummary!]!
+  records: [ChemicalApplicationLog!]!
+}
+
+type ChemicalApplicationResponse {
+  success: Boolean!
+  log: ChemicalApplicationLog!
+  inventoryUpdated: Boolean!
+  lowStockWarning: Boolean!
+  purchaseOrderDrafted: PurchaseOrder
 }
 
 type Mutation {
+  createBooking(tenantId: UUID!, customerId: UUID!, propertyId: UUID!, date: String!, time: String!, notes: String): Job!
   createJob(tenantId: UUID!, customerId: UUID!, propertyId: UUID!, scheduledStart: DateTime): Job!
   updateJobStatus(id: UUID!, status: JobStatus!): Job!
+  clockInJob(id: UUID!): Job!
+  clockOutJob(id: UUID!): Job!
   createCanvassPin(salesRepId: UUID!, lat: Float!, lng: Float!, status: String!): CanvassPin!
   logContact(customerId: UUID!, channel: String!, direction: String!, summary: String): ContactLog!
   updateTechnicianLocation(id: UUID!, lat: Float!, lng: Float!): Technician!
@@ -242,5 +493,178 @@ type Mutation {
   emergencyDispatch(propertyId: UUID!, jobId: UUID!): DispatchResponse!
   generateAgreement(tenantId: UUID!, customerId: UUID!, propertyId: UUID!, cadence: String!, recurringAmount: Float!, startDate: DateTime!): ServiceAgreement!
   signAgreement(id: UUID!, signatureSvg: String!): ServiceAgreement!
+
+  # Marketing
+  createCampaign(name: String!, budget: Float, startDate: DateTime, endDate: DateTime): Campaign!
+  
+  # Inventory & Chemical
+  createInventoryItem(name: String!, sku: String!, quantity: Int, minimumThreshold: Int, unitCost: Float, location: String): InventoryItem!
+  updateInventoryQuantity(id: UUID!, quantityDelta: Int!): InventoryItem!
+  createPurchaseOrder(itemId: UUID!, quantity: Int!, expectedDeliveryDate: DateTime): PurchaseOrder!
+  recordChemicalApplication(
+    jobId: UUID!
+    technicianId: UUID!
+    chemicalName: String!
+    quantityUsed: Float!
+    unit: String!
+    epaRegistrationNo: String
+    inventoryItemId: UUID
+    targetPests: JSON
+    weatherConditions: JSON
+    photoUrl: String
+  ): ChemicalApplicationResponse!
+
+  # Sales Territories & DNK
+  createTerritory(
+    name: String!
+    description: String
+    assignedRepId: UUID
+    color: String
+    polygonCoordinates: JSON!
+    quotaTarget: Float
+  ): Territory!
+  updateTerritory(
+    id: UUID!
+    name: String
+    description: String
+    assignedRepId: UUID
+    color: String
+    polygonCoordinates: JSON
+    quotaTarget: Float
+    isActive: Boolean
+  ): Territory!
+  deleteTerritory(id: UUID!): Boolean!
+  createDoNotKnock(
+    address: String!
+    lat: Float
+    lng: Float
+    reason: String
+    territoryId: UUID
+    expiresAt: DateTime
+  ): DoNotKnockRecord!
+  deleteDoNotKnock(id: UUID!): Boolean!
+
+  # Live Chat & Communications
+  createChatConversation(customerId: UUID!, subject: String, initialMessage: String, senderType: String, senderName: String): ChatConversation!
+  sendChatMessage(conversationId: UUID!, senderType: String, senderId: UUID, senderName: String, messageText: String!): ChatMessage!
+  updateChatConversationStatus(id: UUID!, status: String, assignedCsrId: UUID): ChatConversation!
+  createCannedResponse(shortcut: String!, title: String!, category: String, content: String!): CannedResponse!
+
+  # AI Pest Risk Scoring
+  recalculatePestRisks: RecalculatePestRisksResponse!
+
+  # Surveys & NPS
+  createSurvey(tenantId: UUID!, customerId: UUID!, jobId: UUID, technicianId: UUID): Survey!
+  submitSurveyResponse(surveyId: UUID!, npsScore: Int!, comments: String): SurveyResponse!
+}
+
+type ChatConversation {
+  id: UUID!
+  tenantId: UUID!
+  customerId: UUID!
+  assignedCsrId: UUID
+  status: String!
+  subject: String
+  lastMessageAt: DateTime
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  customer: Customer
+  assignedCsr: User
+  messages: [ChatMessage!]
+  unreadCount: Int
+}
+
+type ChatMessage {
+  id: UUID!
+  tenantId: UUID!
+  conversationId: UUID!
+  senderType: String!
+  senderId: UUID
+  senderName: String
+  messageText: String!
+  isRead: Boolean!
+  createdAt: DateTime!
+}
+
+type CannedResponse {
+  id: UUID!
+  tenantId: UUID!
+  shortcut: String!
+  title: String!
+  category: String!
+  content: String!
+  createdAt: DateTime!
+}
+
+type PestRiskPredictionFactors {
+  daysSinceLastTreatment: Int!
+  lastChemicalUsed: String!
+  weatherConditionSummary: String!
+  propertyVulnerability: String!
+  temperature: Float
+  humidity: Float
+  precipitation: Float
+  windSpeed: Float
+  climateSource: String
+}
+
+type ClimateData {
+  latitude: Float!
+  longitude: Float!
+  temperature: Float!
+  temperatureUnit: String!
+  relativeHumidity: Float!
+  precipitation: Float!
+  windSpeed: Float!
+  weatherCode: Int!
+  conditionSummary: String!
+  pestActivityImpact: String!
+  source: String!
+  cached: Boolean!
+}
+
+type PestRiskPrediction {
+  propertyId: UUID!
+  address: String!
+  lat: Float!
+  lng: Float!
+  overallRiskScore: Int!
+  riskLevel: String!
+  primaryTargetPest: String!
+  resurgenceProbability: Float!
+  daysToProjectedResurgence: Int!
+  weatherRiskFactor: Float!
+  chemicalDecayFactor: Float!
+  seasonalVector: String!
+  recommendedTreatment: String!
+  upsellRecommendation: String
+  factors: PestRiskPredictionFactors!
+}
+
+type PestRiskHeatmapPoint {
+  propertyId: UUID!
+  address: String!
+  lat: Float!
+  lng: Float!
+  overallRiskScore: Int!
+  riskLevel: String!
+  primaryTargetPest: String!
+  resurgenceProbability: Float!
+  daysToProjectedResurgence: Int!
+  recommendedTreatment: String!
+  upsellRecommendation: String
+}
+
+type RecalculatePestRisksResponse {
+  success: Boolean!
+  count: Int!
+  records: [PestRiskHeatmapPoint!]!
+}
+
+type LaborCostAnalytics {
+  technician: String!
+  totalOnSiteMinutes: Int!
+  totalDriveMinutes: Int!
+  jobsCount: Int!
 }
 `;

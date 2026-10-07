@@ -1,3 +1,4 @@
+import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default';
 import { ApolloServer } from '@apollo/server';
 import { expressMiddleware } from '@apollo/server/express4';
 import express from 'express';
@@ -14,6 +15,7 @@ import { auditMiddleware } from './shared/middleware/auditMiddleware';
 import { startNotificationCron } from './domains/comms/NotificationCron';
 import { startHealthScoreCron } from './domains/crm/HealthScoreCron';
 import { startJobGenerationCron } from './domains/dispatch/JobGenerationCron';
+import { startPreVisitNotificationCron } from './domains/comms/PreVisitNotificationCron';
 
 import twilioRoutes from './domains/comms/twilioRoutes';
 import canvassRoutes from './domains/sales/canvassRoutes';
@@ -27,6 +29,7 @@ import routingRoutes from './domains/dispatch/routingRoutes';
 import technicianRoutes from './domains/dispatch/technicianRoutes';
 import dispatchRoutes from './domains/dispatch/routes';
 import propertyRoutes from './domains/dispatch/propertyRoutes';
+import analyticsRoutes from './domains/analytics/analyticsRoutes';
 import { eventBus } from './domains/comms/eventBus';
 
 import fastifyLib from 'fastify';
@@ -43,10 +46,12 @@ const startServer = async () => {
   startNotificationCron();
   startHealthScoreCron();
   startJobGenerationCron();
+  startPreVisitNotificationCron();
 
   const server = new ApolloServer({
     typeDefs,
     resolvers,
+    plugins: [ApolloServerPluginLandingPageLocalDefault()],
   });
 
   await server.start();
@@ -72,6 +77,7 @@ const startServer = async () => {
   app.use('/api/agreements', agreementRoutes);
   app.use('/api/v1/dispatch', dispatchRoutes);
   app.use('/api/v1/properties', propertyRoutes);
+  app.use('/api/analytics', analyticsRoutes);
 
   app.use('/uploads', express.static(path.join(__dirname, '../../express-api/uploads')));
   

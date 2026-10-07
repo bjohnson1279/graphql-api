@@ -15,7 +15,7 @@ export const redisClient = new Redis({
 // 100 requests per 15 minutes per user/tenant
 export const apiLimiter = rateLimit({
   store: new RedisStore({
-    sendCommand: (...args: string[]) => redisClient.call(...args),
+    sendCommand: (...args: string[]) => redisClient.call(args[0], ...args.slice(1)) as any,
   }),
   windowMs: 15 * 60 * 1000, 
   max: 100, 

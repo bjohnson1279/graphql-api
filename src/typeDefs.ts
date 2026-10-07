@@ -48,6 +48,10 @@ type Job {
   status: String!
   scheduledStart: DateTime
   scheduledEnd: DateTime
+  actualArrival: DateTime
+  actualDeparture: DateTime
+  driveTimeMinutes: Int
+  onSiteTimeMinutes: Int
   customer: Customer
   property: Property
   technician: Technician
@@ -309,10 +313,20 @@ type BookingSlot {
   available: Boolean!
 }
 
+type CalendarEvent {
+  id: String!
+  title: String!
+  start: DateTime
+  end: DateTime
+  status: String!
+  color: String!
+}
+
 type Query {
   bookingSlots(date: String!): [BookingSlot!]!
   auditLogs(entityId: UUID): [AuditLog!]!
   jobs(status: JobStatus): [Job!]!
+  jobsCalendar(customerId: UUID): [CalendarEvent!]!
   serviceContracts(customerId: UUID): [ServiceContract!]!
   commissions(salesRepId: UUID): [Commission!]!
   customers: [Customer!]!
@@ -326,6 +340,7 @@ type Query {
   analyticsDashboard: AnalyticsDashboard!
   invoices: [Invoice!]!
   quotes: [Quote!]!
+  laborCostAnalytics: [LaborCostAnalytics!]!
   financialReport: FinancialReport!
   serviceAgreement(id: UUID!): ServiceAgreement
 
@@ -359,6 +374,9 @@ type Query {
   # Surveys & NPS
   surveys: [Survey!]!
   npsDashboard: NpsDashboard!
+
+  # Reporting
+  generateReportUrl(type: String!, format: String!): String!
 }
 
 
@@ -456,6 +474,8 @@ type Mutation {
   createBooking(tenantId: UUID!, customerId: UUID!, propertyId: UUID!, date: String!, time: String!, notes: String): Job!
   createJob(tenantId: UUID!, customerId: UUID!, propertyId: UUID!, scheduledStart: DateTime): Job!
   updateJobStatus(id: UUID!, status: JobStatus!): Job!
+  clockInJob(id: UUID!): Job!
+  clockOutJob(id: UUID!): Job!
   createCanvassPin(salesRepId: UUID!, lat: Float!, lng: Float!, status: String!): CanvassPin!
   logContact(customerId: UUID!, channel: String!, direction: String!, summary: String): ContactLog!
   updateTechnicianLocation(id: UUID!, lat: Float!, lng: Float!): Technician!
@@ -636,6 +656,13 @@ type RecalculatePestRisksResponse {
   success: Boolean!
   count: Int!
   records: [PestRiskHeatmapPoint!]!
+}
+
+type LaborCostAnalytics {
+  technician: String!
+  totalOnSiteMinutes: Int!
+  totalDriveMinutes: Int!
+  jobsCount: Int!
 }
 `;
 
