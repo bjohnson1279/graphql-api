@@ -22,6 +22,7 @@ import canvassRoutes from './domains/sales/canvassRoutes';
 import agreementRoutes from './domains/sales/agreementRoutes';
 import contractRoutes from './domains/crm/contractRoutes';
 import customerRoutes from './domains/crm/customerRoutes';
+import callbackRoutes from './domains/crm/callbackRoutes';
 import financeRoutes from './domains/billing/financeRoutes';
 import hrRoutes from './domains/hr/hrRoutes';
 import jobRoutes from './domains/dispatch/jobRoutes';
@@ -57,7 +58,7 @@ const startServer = async () => {
   await server.start();
 
   app.use(cors());
-  app.use(express.json());
+  app.use(express.json({ limit: '1500kb' }));
   app.use(express.urlencoded({ extended: true }));
   
   app.set('trust proxy', 1);
@@ -68,6 +69,7 @@ const startServer = async () => {
   app.use('/api/canvass', canvassRoutes);
   app.use('/api/contracts', contractRoutes);
   app.use('/api/customers', customerRoutes);
+  app.use('/api/v1/callbacks', callbackRoutes);
   app.use('/api/finance', financeRoutes);
   app.use('/api/hr', hrRoutes);
   app.use('/api/jobs', jobRoutes);
@@ -84,7 +86,7 @@ const startServer = async () => {
   app.use(
     '/graphql',
     graphqlUploadExpress({ maxFileSize: 10000000, maxFiles: 10 }),
-    expressMiddleware(server)
+    expressMiddleware(server, { context: async ({ req }) => ({ authorization: req.headers.authorization }) })
   );
 
   app.get('/api/events', (req, res) => {
