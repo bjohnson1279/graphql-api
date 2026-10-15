@@ -5,7 +5,7 @@ const prisma = new PrismaClient();
 export const chatResolvers = {
   Query: {
     chatConversations: async (_: any, args: { status?: string; customerId?: string; assignedCsrId?: string }, context: any) => {
-      const tenantId = context?.tenantId || '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+      const tenantId = context.actor.tenantId;
       const where: any = { tenantId };
 
       if (args.status && args.status !== 'ALL') {
@@ -22,7 +22,7 @@ export const chatResolvers = {
         where,
         include: {
           customer: true,
-          assignedCsr: true,
+          assignedCsr: { select: { id: true, email: true, role: true } },
           messages: {
             orderBy: { createdAt: 'asc' }
           }
@@ -48,12 +48,12 @@ export const chatResolvers = {
     },
 
     chatConversation: async (_: any, { id }: { id: string }, context: any) => {
-      const tenantId = context?.tenantId || '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+      const tenantId = context.actor.tenantId;
       const conversation = await prisma.chatConversation.findFirst({
         where: { id, tenantId },
         include: {
           customer: true,
-          assignedCsr: true,
+          assignedCsr: { select: { id: true, email: true, role: true } },
           messages: {
             orderBy: { createdAt: 'asc' }
           }
@@ -79,7 +79,7 @@ export const chatResolvers = {
     },
 
     cannedResponses: async (_: any, __: any, context: any) => {
-      const tenantId = context?.tenantId || '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+      const tenantId = context.actor.tenantId;
       return prisma.cannedResponse.findMany({
         where: { tenantId },
         orderBy: { shortcut: 'asc' }
@@ -93,8 +93,8 @@ export const chatResolvers = {
       args: { customerId: string; subject?: string; initialMessage?: string; senderType?: string; senderName?: string },
       context: any
     ) => {
-      const tenantId = context?.tenantId || '3fa85f64-5717-4562-b3fc-2c963f66afa6';
-      const customer = await prisma.customer.findUnique({ where: { id: args.customerId } });
+      const tenantId = context.actor.tenantId;
+      const customer = await prisma.customer.findFirst({ where: { id: args.customerId, user: { tenantId } } });
       if (!customer) throw new Error('Customer not found');
 
       const conversation = await prisma.chatConversation.create({
@@ -107,7 +107,7 @@ export const chatResolvers = {
         },
         include: {
           customer: true,
-          assignedCsr: true,
+          assignedCsr: { select: { id: true, email: true, role: true } },
           messages: true
         }
       });
@@ -148,7 +148,7 @@ export const chatResolvers = {
       args: { conversationId: string; senderType?: string; senderId?: string; senderName?: string; messageText: string },
       context: any
     ) => {
-      const tenantId = context?.tenantId || '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+      const tenantId = context.actor.tenantId;
       const conversation = await prisma.chatConversation.findFirst({
         where: { id: args.conversationId, tenantId },
         include: { customer: true }
@@ -175,7 +175,7 @@ export const chatResolvers = {
         data: {
           lastMessageAt: new Date(),
           status: conversation.status === 'RESOLVED' ? 'OPEN' : newStatus,
-          assignedCsrId: (senderType === 'CSR' && args.senderId && !conversation.assignedCsrId) ? args.senderId : conversation.assignedCsrId
+          assignedCsrId: (senderType === 'CSR' && args.senderId && !conversation.assignedCsrId) ? context.actor.id : conversation.assignedCsrId
         }
       });
 
@@ -199,9 +199,10 @@ export const chatResolvers = {
       args: { id: string; status?: string; assignedCsrId?: string },
       context: any
     ) => {
-      const tenantId = context?.tenantId || '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+      const tenantId = context.actor.tenantId;
       const data: any = { updatedAt: new Date() };
       if (args.status) data.status = args.status;
+      if (args.assignedCsrId && !await prisma.user.findFirst({ where: { id: args.assignedCsrId, tenantId, role: { in: ['SUPER_ADMIN','MANAGER','CUSTOMER_SERVICE_REP'] } }, select: { id: true } })) throw new Error('Assignee not found');
       if (args.assignedCsrId !== undefined) data.assignedCsrId = args.assignedCsrId;
 
       return prisma.chatConversation.update({
@@ -209,7 +210,7 @@ export const chatResolvers = {
         data,
         include: {
           customer: true,
-          assignedCsr: true,
+          assignedCsr: { select: { id: true, email: true, role: true } },
           messages: {
             orderBy: { createdAt: 'asc' }
           }
@@ -222,7 +223,7 @@ export const chatResolvers = {
       args: { shortcut: string; title: string; category?: string; content: string },
       context: any
     ) => {
-      const tenantId = context?.tenantId || '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+      const tenantId = context.actor.tenantId;
       const shortcut = args.shortcut.startsWith('/') ? args.shortcut : `/${args.shortcut}`;
 
       return prisma.cannedResponse.create({

@@ -2,16 +2,19 @@ import { Router } from 'express';
 import multer from 'multer';
 import { PrismaClient } from '@prisma/client';
 import path from 'path';
+import fs from 'fs';
+import { randomUUID } from 'crypto';
 
 const router = Router();
 const prisma = new PrismaClient();
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, 'uploads/photos');
+    const directory = path.join(process.cwd(), 'uploads/photos');
+    fs.mkdir(directory, { recursive: true }, error => cb(error, directory));
   },
   filename: (req, file, cb) => {
-    cb(null, `${Date.now()}-${file.originalname}`);
+    cb(null, randomUUID() + path.extname(file.originalname).replace(/[^.a-zA-Z0-9]/g, '').slice(0, 12));
   }
 });
 const upload = multer({ storage });

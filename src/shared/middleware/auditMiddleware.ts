@@ -4,6 +4,12 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 export const auditMiddleware = async (req: Request, res: Response, next: NextFunction) => {
+  const actor = (req as any).user;
+  // An absent identity cannot be represented by a fabricated tenant UUID.
+  if (!actor?.tenantId || !actor?.id) {
+    next();
+    return;
+  }
   // Only capture mutations (POST, PUT, PATCH, DELETE)
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
     // Intercept response finish
@@ -11,9 +17,9 @@ export const auditMiddleware = async (req: Request, res: Response, next: NextFun
       // Don't audit auth or very noisy endpoints if needed
       if (req.path.includes('/auth') || req.path.includes('/health')) return;
 
-      const tenantId = (req as any).user?.tenantId || '00000000-0000-0000-0000-000000000000';
-      const actorId = (req as any).user?.id || null;
-      const actorRole = (req as any).user?.role || null;
+      const tenantId = actor.tenantId;
+      const actorId = actor.id;
+      const actorRole = actor.role || null;
       
       const action = req.method;
       

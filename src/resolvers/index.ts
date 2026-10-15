@@ -1,3 +1,5 @@
+import { GraphQLError } from 'graphql';
+import { staffRoles } from '../shared/auth/session';
 import { jobResolvers } from '../domains/dispatch/jobResolvers';
 import { dispatchResolvers } from '../domains/dispatch/resolvers';
 import { technicianResolvers } from '../domains/dispatch/technicianResolvers';
@@ -9,6 +11,12 @@ import { commissionResolvers } from '../domains/billing/commissionResolvers';
 
 import { customerResolvers } from '../domains/crm/resolvers';
 import { callbackResolvers } from '../domains/crm/callbackResolvers';
+import { inspectionResolvers } from '../domains/crm/inspectionResolvers';
+import { commercialResolvers } from '../domains/crm/commercialResolvers';
+import { profitabilityResolvers } from '../domains/crm/profitabilityResolvers';
+import { recurringResolvers } from '../domains/crm/recurringResolvers';
+import { deviceResolvers } from '../domains/crm/deviceResolvers';
+import { catalogResolvers } from '../domains/crm/catalogResolvers';
 import { contractResolvers } from '../domains/crm/contractResolvers';
 import { surveyResolvers } from '../domains/crm/surveyResolvers';
 
@@ -24,6 +32,12 @@ import { chatResolvers } from '../domains/comms/chatResolvers';
 export const resolvers = {
   Query: {
     ...callbackResolvers.Query,
+    ...inspectionResolvers.Query,
+    ...deviceResolvers.Query,
+    ...recurringResolvers.Query,
+    ...profitabilityResolvers.Query,
+    ...commercialResolvers.Query,
+    ...catalogResolvers.Query,
     ...bookingResolvers.Query,
     ...jobResolvers.Query,
     ...contractResolvers.Query,
@@ -43,6 +57,12 @@ export const resolvers = {
   },
   Mutation: {
     ...callbackResolvers.Mutation,
+    ...inspectionResolvers.Mutation,
+    ...deviceResolvers.Mutation,
+    ...recurringResolvers.Mutation,
+    ...profitabilityResolvers.Mutation,
+    ...commercialResolvers.Mutation,
+    ...catalogResolvers.Mutation,
     ...bookingResolvers.Mutation,
     ...jobResolvers.Mutation,
     ...canvassResolvers.Mutation,
@@ -66,3 +86,20 @@ export const resolvers = {
   DoNotKnockRecord: territoryResolvers.DoNotKnockRecord,
   CanvassPin: territoryResolvers.CanvassPin,
 };
+
+// HTTP authentication establishes a current actor; root-field authorization also
+// applies to aliases, batched selections, and multipart upload mutations.
+for (const root of ['Query', 'Mutation'] as const) {
+  const canonical = new Set([callbackResolvers, inspectionResolvers, deviceResolvers, recurringResolvers, profitabilityResolvers, commercialResolvers, catalogResolvers, jobResolvers].flatMap(domain => Object.keys((domain as any)[root] || {})));
+  const manager = new Set([hrResolvers, financeResolvers, inventoryResolvers, marketingResolvers, commissionResolvers].flatMap(domain => Object.keys((domain as any)[root] || {})));
+  const fields = resolvers[root] as Record<string, any>;
+  for (const [name, resolve] of Object.entries(fields)) {
+    fields[name] = (source: any, args: any, context: any, info: any) => {
+      const actor = context?.actor;
+      if (!actor) throw new GraphQLError('Sign in is required', { extensions: { code: 'UNAUTHENTICATED' } });
+      const roles = manager.has(name) ? ['SUPER_ADMIN','MANAGER'] : staffRoles;
+      if (!canonical.has(name) && !roles.includes(actor.role)) throw new GraphQLError('Insufficient permissions', { extensions: { code: 'FORBIDDEN' } });
+      return resolve(source, args, context, info);
+    };
+  }
+}

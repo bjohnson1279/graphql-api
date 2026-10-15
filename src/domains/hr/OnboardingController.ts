@@ -9,7 +9,7 @@ const prisma = new PrismaClient();
 // Configure multer for local file storage (can be swapped for S3 later)
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const uploadPath = path.join(__dirname, '../../uploads');
+    const uploadPath = path.join(process.cwd(), 'private-uploads/onboarding');
     if (!fs.existsSync(uploadPath)) {
       fs.mkdirSync(uploadPath, { recursive: true });
     }
@@ -21,7 +21,7 @@ const storage = multer.diskStorage({
   }
 });
 
-export const upload = multer({ storage });
+export const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
 
 export class OnboardingController {
   
@@ -34,6 +34,9 @@ export class OnboardingController {
         return res.status(400).json({ error: 'No file uploaded' });
       }
 
+      const owner = await prisma.user.findFirst({ where: { id: userId, tenantId: (req as any).user.tenantId }, select: { id: true } });
+      const task = !taskId || await prisma.employeeOnboardingTask.findFirst({ where: { id: taskId, userId, user: { tenantId: (req as any).user.tenantId } }, select: { id: true } });
+      if (!owner || !task) { await fs.promises.unlink(file.path); return res.status(404).json({ error: 'User or task not found' }); }
       const document = await prisma.employeeDocument.create({
         data: {
           userId,
@@ -61,7 +64,7 @@ export class OnboardingController {
     try {
       const { userId } = req.params;
       const tasks = await prisma.employeeOnboardingTask.findMany({
-        where: { userId },
+        where: { userId, user: { tenantId: (req as any).user.tenantId } },
         include: { checklist: true, documents: true }
       });
       res.json({ tasks });

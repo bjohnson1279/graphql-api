@@ -1,3 +1,5 @@
+import authRoutes from './shared/auth/authRoutes';
+import { authenticate, requiredRoles } from './shared/auth/session';
 import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default';
 import { ApolloServer } from '@apollo/server';
 import { expressMiddleware } from '@apollo/server/express4';
@@ -23,6 +25,12 @@ import agreementRoutes from './domains/sales/agreementRoutes';
 import contractRoutes from './domains/crm/contractRoutes';
 import customerRoutes from './domains/crm/customerRoutes';
 import callbackRoutes from './domains/crm/callbackRoutes';
+import inspectionRoutes from './domains/crm/inspectionRoutes';
+import deviceRoutes from './domains/crm/deviceRoutes';
+import recurringRoutes from './domains/crm/recurringRoutes';
+import profitabilityRoutes from './domains/crm/profitabilityRoutes';
+import commercialRoutes from './domains/crm/commercialRoutes';
+import catalogRoutes from './domains/crm/catalogRoutes';
 import financeRoutes from './domains/billing/financeRoutes';
 import hrRoutes from './domains/hr/hrRoutes';
 import jobRoutes from './domains/dispatch/jobRoutes';
@@ -43,12 +51,6 @@ const startServer = async () => {
   const app = expressApp; // temp alias for routes
   const port = process.env.PORT || 8000;
 
-  // Initialize cron jobs
-  startNotificationCron();
-  startHealthScoreCron();
-  startJobGenerationCron();
-  startPreVisitNotificationCron();
-
   const server = new ApolloServer({
     typeDefs,
     resolvers,
@@ -58,10 +60,23 @@ const startServer = async () => {
   await server.start();
 
   app.use(cors());
+  app.use(['/api/v1/catalog','/graphql'], express.json({ limit: '3000kb' }));
   app.use(express.json({ limit: '1500kb' }));
   app.use(express.urlencoded({ extended: true }));
   
   app.set('trust proxy', 1);
+  app.use('/api/v1/auth', authRoutes);
+  app.use(async (req, res, next) => {
+    if (req.method === 'OPTIONS' || req.path === '/health' || req.path === '/api/v1/health') return next();
+    try {
+      const actor = await authenticate(req.headers.authorization);
+      (req as any).user = actor;
+      const roles = requiredRoles(req.path);
+      if (roles && !roles.includes(actor.role)) return res.status(403).json({ error: 'Insufficient permissions' });
+      next();
+    } catch (error: any) { res.status(error.status || 503).json({ error: error.status ? error.message : 'Authentication unavailable' }); }
+  });
+
   app.use('/api', apiLimiter, usageMetering, auditMiddleware);
   app.use('/graphql', apiLimiter, usageMetering, auditMiddleware);
 
@@ -70,6 +85,12 @@ const startServer = async () => {
   app.use('/api/contracts', contractRoutes);
   app.use('/api/customers', customerRoutes);
   app.use('/api/v1/callbacks', callbackRoutes);
+  app.use('/api/v1/inspections', inspectionRoutes);
+  app.use('/api/v1/devices', deviceRoutes);
+  app.use('/api/v1/recurring', recurringRoutes);
+  app.use('/api/v1/profitability', profitabilityRoutes);
+  app.use('/api/v1/commercial', commercialRoutes);
+  app.use('/api/v1/catalog', catalogRoutes);
   app.use('/api/finance', financeRoutes);
   app.use('/api/hr', hrRoutes);
   app.use('/api/jobs', jobRoutes);
@@ -81,12 +102,12 @@ const startServer = async () => {
   app.use('/api/v1/properties', propertyRoutes);
   app.use('/api/analytics', analyticsRoutes);
 
-  app.use('/uploads', express.static(path.join(__dirname, '../../express-api/uploads')));
+  app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
   
   app.use(
     '/graphql',
     graphqlUploadExpress({ maxFileSize: 10000000, maxFiles: 10 }),
-    expressMiddleware(server, { context: async ({ req }) => ({ authorization: req.headers.authorization }) })
+    expressMiddleware(server, { context: async ({ req }) => ({ authorization: req.headers.authorization, actor: (req as any).user }) })
   );
 
   app.get('/api/events', (req, res) => {
@@ -95,9 +116,12 @@ const startServer = async () => {
     res.setHeader('Connection', 'keep-alive');
     res.flushHeaders();
 
-    eventBus.addClient(res);
+    eventBus.addClient(res, (req as any).user.tenantId);
+    const expiry = setInterval(() => { void authenticate(req.headers.authorization).catch(() => res.end()); }, 60000);
+    expiry.unref();
 
     req.on('close', () => {
+      clearInterval(expiry);
       eventBus.removeClient(res);
     });
   });
@@ -110,11 +134,17 @@ const startServer = async () => {
   await fastify.register(fastifyExpress);
   fastify.use(expressApp);
 
-  fastify.listen({ port: typeof port === 'string' ? parseInt(port) : port, host: '0.0.0.0' }, () => {
-    console.log(`Fastify/GraphQL Server ready at http://localhost:${port}/graphql`);
-  });
+  await fastify.listen({ port: Number(port), host: '0.0.0.0' });
+  if (process.env.ENABLE_BACKGROUND_JOBS !== 'false') {
+    startNotificationCron();
+    startHealthScoreCron();
+    startJobGenerationCron();
+    startPreVisitNotificationCron();
+  }
+
 };
 
 startServer().catch((err) => {
   console.error('Error starting server:', err);
+  process.exit(1);
 });

@@ -3,6 +3,33 @@ scalar DateTime
 scalar Date
 scalar UUID
 scalar JSON
+extend type Query {
+ commercialSettings: JSON!
+ commercialAccounts(state: String, q: String, limit: Int, offset: Int): JSON!
+ commercialAccount(id: UUID!): JSON!
+ commercialSites(id: UUID!, state: String, limit: Int, offset: Int): JSON!
+ commercialSite(id: UUID!, site_id: UUID!): JSON!
+ commercialContacts(id: UUID!, site_id: UUID, state: String, review: Boolean, limit: Int, offset: Int): JSON!
+ commercialEvents(id: UUID!, limit: Int, offset: Int): JSON!
+ commercialOptions(kind: String, customer_id: UUID, q: String, limit: Int, offset: Int): JSON!
+}
+extend type Mutation { commercialCommand(action: String!, input: JSON!): JSON! }
+
+extend type Query { jobCosts(complete: Boolean, contract_id: UUID, property_id: UUID, from: Date, through: Date, limit: Int, offset: Int): JSON! jobCost(id: UUID!): JSON! profitabilitySettings: JSON! }
+extend type Mutation { profitabilityCommand(action: String!, input: JSON!): JSON! }
+
+extend type Query { recurringExceptions(state: String, reason: String, contract_id: UUID, property_id: UUID, from: Date, through: Date, limit: Int, offset: Int): JSON! recurringException(id: UUID!): JSON! recurringSettings: JSON! }
+extend type Mutation { recurringCommand(action: String!, input: JSON!): JSON! }
+
+
+extend type Query { catalogProducts(job_id: UUID, status: String, limit: Int, offset: Int): JSON! catalogProduct(id: UUID!, job_id: UUID): JSON! catalogDocument(id: UUID!, document_id: UUID!, job_id: UUID): JSON! catalogSettings: JSON! catalogOptions: JSON! }
+extend type Mutation { catalogCommand(action: String!, input: JSON!): JSON! }
+
+extend type Query { devices(property_id: UUID, job_id: UUID, lifecycle: String, limit: Int, offset: Int): JSON! device(id: UUID!, job_id: UUID): JSON! deviceLookup(label: String!, job_id: UUID): JSON! deviceSettings: JSON! deviceOptions: JSON! }
+extend type Mutation { deviceCommand(action: String!, input: JSON!): JSON! }
+
+extend type Query { inspections(job_id: UUID, state: String, limit: Int, offset: Int): JSON! inspection(id: UUID!): JSON! inspectionSettings: JSON! inspectionOptions: JSON! inspectionAttachment(id: UUID!, attachment_id: UUID!): JSON! }
+extend type Mutation { inspectionCommand(action: String!, input: JSON!): JSON! }
 
 enum Role { 
   SUPER_ADMIN 

@@ -1,63 +1,18 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
-
-export const getJobs = async (req: Request, res: Response) => {
+import { callbackActor, CallbackError, jobCommand, camelJob, jobCalendar } from './jobService';
+const handler = (action: string, calendar=false) => async (req: Request, reply: Response) => {
   try {
-    const jobs = await prisma.job.findMany({
-      include: {
-        customer: true,
-        property: true,
-        technician: {
-          include: { user: true }
-        }
-      }
-    });
-    res.json(jobs);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Internal server error' });
+    const body = action==='list' ? {...(req.query as any)} : {...(req.body as any),...(req.params as any)};
+    const result=await jobCommand(callbackActor(req.headers.authorization),action,body);
+    return reply.status(action==='create'?201:200).json(calendar?jobCalendar(result):camelJob(result));
+  } catch(error) {
+    const e=error instanceof CallbackError?error:new CallbackError(500,'Job operation failed');
+    return reply.status(e.status).json({error:e.message});
   }
 };
-
-export const createJob = async (req: Request, res: Response) => {
-  try {
-    const { tenantId, customerId, propertyId, status, scheduledStart, contractId } = req.body;
-    const newJob = await prisma.job.create({
-      data: {
-        tenantId,
-        customerId,
-        propertyId,
-        status: status || 'draft',
-        scheduledStart: scheduledStart ? new Date(scheduledStart) : null,
-        contractId: contractId || null
-      }
-    });
-    res.status(201).json(newJob);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-};
-
-export const updateJob = async (req: Request, res: Response) => {
-  try {
-    const { id } = req.params;
-    const { technicianId, status } = req.body;
-    
-    // Explicitly handle null for unassigning
-    const data: any = {};
-    if (technicianId !== undefined) data.technicianId = technicianId;
-    if (status !== undefined) data.status = status;
-
-    const updated = await prisma.job.update({
-      where: { id },
-      data
-    });
-    res.json(updated);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-};
+export const getJobs=handler('list');
+export const getJobsCalendar=handler('list',true);
+export const createJob=handler('create');
+export const updateJob=handler('update');
+export const clockIn=handler('clock_in');
+export const clockOut=handler('clock_out');

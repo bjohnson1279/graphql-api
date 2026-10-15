@@ -13,7 +13,7 @@ export class TwilioWebhookController {
     try {
       // Find customer by phone number
       const customerPhone = await prisma.customerPhone.findFirst({
-        where: { phoneNumber: From },
+        where: { phoneNumber: From, customer: { user: { tenantId: (req as any).user.tenantId } } },
         include: { 
           customer: {
             include: { user: true }
@@ -32,9 +32,9 @@ export class TwilioWebhookController {
             summary: `Received SMS: ${Body}`
           }
         });
-        eventBus.broadcast('sms_received', log);
+        eventBus.broadcast('sms_received', log, (req as any).user.tenantId);
       } else {
-        eventBus.broadcast('sms_received', { From, Body, To });
+        eventBus.broadcast('sms_received', { From, Body, To }, (req as any).user.tenantId);
       }
 
       // Respond with empty TwiML

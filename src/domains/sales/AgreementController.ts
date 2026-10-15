@@ -31,7 +31,7 @@ export const signAgreement = async (req: Request, res: Response) => {
 export const downloadAgreement = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const pdfPath = path.join(__dirname, `../../uploads/agreements/${id}.pdf`);
+    const pdfPath = path.join(process.cwd(), `uploads/agreements/${id}.pdf`);
     
     if (fs.existsSync(pdfPath)) {
       res.download(pdfPath);

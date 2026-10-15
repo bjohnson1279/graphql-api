@@ -1,3 +1,4 @@
+import { SessionActor } from '../../shared/auth/session';
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 
@@ -5,9 +6,11 @@ const prisma = new PrismaClient();
 
 export const getCustomers = async (req: Request, res: Response) => {
   try {
+    const tenantId = ((req as any).user as SessionActor).tenantId;
     const customers = await prisma.customer.findMany({
+      where: { user: { tenantId } },
       include: {
-        user: true,
+        user: { select: { id: true, tenantId: true, email: true, role: true } },
         properties: true
       }
     });
@@ -21,21 +24,21 @@ export const getCustomers = async (req: Request, res: Response) => {
 export const getCustomer = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const customer = await prisma.customer.findUnique({
-      where: { id },
+    const customer = await prisma.customer.findFirst({
+      where: { id, user: { tenantId: ((req as any).user as SessionActor).tenantId } },
       include: {
-        user: true,
+        user: { select: { id: true, tenantId: true, email: true, role: true } },
         properties: true,
         contracts: true,
         jobs: {
           orderBy: { scheduledStart: 'asc' }
         },
         contactLogs: {
-          include: { user: true },
+          include: { user: { select: { id: true, tenantId: true, email: true, role: true } } },
           orderBy: { chronologicalTimestamp: 'desc' }
         },
         internalNotes: {
-          include: { author: true },
+          include: { author: { select: { id: true, tenantId: true, email: true, role: true } } },
           orderBy: { createdAt: 'desc' }
         }
       }

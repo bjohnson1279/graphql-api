@@ -1,40 +1,21 @@
-import { PrismaClient } from '@prisma/client';
-import { eventBus } from '../comms/eventBus';
-
-const prisma = new PrismaClient();
-
-export const technicianResolvers = {
-  Query: {
-    technicians: async () => {
-      return await prisma.technician.findMany({
-        include: { user: true }
-      });
-    },
-    technicianSchedule: async (_: any, { id }: { id: string }) => {
-      return await prisma.job.findMany({
-        where: {
-          technicianId: id,
-          status: { notIn: ['completed', 'cancelled'] } // Match Prisma schema casing
-        },
-        include: {
-          customer: true,
-          property: true
-        },
-        orderBy: { scheduledStart: 'asc' }
-      });
-    }
-  },
-  Mutation: {
-    updateTechnicianLocation: async (_: any, { id, lat, lng }: { id: string, lat: number, lng: number }) => {
-      const updatedTech = await prisma.technician.update({
-        where: { id },
-        data: {
-          currentLocationLat: lat,
-          currentLocationLng: lng
-        }
-      });
-      eventBus.broadcast('tech_updated', updatedTech);
-      return updatedTech;
-    }
+import { GraphQLError } from 'graphql';
+import { callbackActor, CallbackError, jobCommand, camelJob } from './jobService';
+async function run(ctx:any,action:string,body:any={}) {
+ try { return camelJob(await jobCommand(callbackActor(ctx?.authorization),action,body)); }
+ catch(error) {
+  const e=error instanceof CallbackError?error:new CallbackError(500,'Technician operation failed');
+  throw new GraphQLError(e.message,{extensions:{code:e.status===401?'UNAUTHENTICATED':e.status===403?'FORBIDDEN':'JOB_ERROR',status:e.status}});
+ }
+}
+export const technicianResolvers={
+ Query:{
+  technicians:(_:unknown,args:any,ctx:any)=>run(ctx,'technicians'),
+  technicianSchedule:async(_:unknown,{id}:any,ctx:any)=>(await run(ctx,'list',{technician_id:id})).filter((j:any)=>!['completed','cancelled'].includes(j.status))
+ },
+ Mutation:{
+  updateTechnicianLocation:async(_:unknown,args:any,ctx:any)=>{
+   await run(ctx,'location',args);
+   return (await run(ctx,'technicians')).find((t:any)=>t.id===args.id);
   }
+ }
 };

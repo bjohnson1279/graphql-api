@@ -1,4 +1,5 @@
 import rateLimit from 'express-rate-limit';
+import { rateLimitKey } from './rateLimitKey';
 import RedisStore from 'rate-limit-redis';
 import Redis from 'ioredis';
 
@@ -6,11 +7,10 @@ const redisHost = process.env.REDIS_HOST || 'localhost';
 const redisPort = process.env.REDIS_PORT ? parseInt(process.env.REDIS_PORT) : 6379;
 const redisPassword = process.env.REDIS_PASSWORD || 'redis_password';
 
-export const redisClient = new Redis({
-  host: redisHost,
-  port: redisPort,
-  password: redisPassword
-});
+export const redisClient = process.env.REDIS_URL
+  ? new Redis(process.env.REDIS_URL)
+  : new Redis({ host: redisHost, port: redisPort, password: redisPassword });
+
 
 // 100 requests per 15 minutes per user/tenant
 export const apiLimiter = rateLimit({
@@ -21,13 +21,7 @@ export const apiLimiter = rateLimit({
   max: 100, 
   standardHeaders: true, 
   legacyHeaders: false, 
-  keyGenerator: (req: any) => {
-    // Rate limit per tenant + user, fallback to IP
-    if (req.user?.tenantId && req.user?.id) {
-      return `${req.user.tenantId}:${req.user.id}`;
-    }
-    return req.ip || 'unknown-ip';
-  },
+  keyGenerator: rateLimitKey,
   handler: (req, res, next, options) => {
     res.status(429).json({
       error: 'Too Many Requests',
