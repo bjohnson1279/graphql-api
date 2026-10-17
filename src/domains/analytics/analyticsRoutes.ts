@@ -1,9 +1,14 @@
+import { dashboardSummary } from './dashboardService';
 import { Router, Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../../shared/database';
 import PDFDocument from 'pdfkit';
 
 const router = Router();
 const prisma = new PrismaClient();
+router.get('/dashboard',async(req:Request,res:Response)=>{
+ try {res.set('Cache-Control','no-store').json(await dashboardSummary(req.headers.authorization));}
+ catch(error:any){res.status(error.status||500).json({error:error.status?error.message:'Dashboard unavailable'});}
+});
 
 router.get('/reports/export', async (req: Request, res: Response): Promise<any> => {
   try {

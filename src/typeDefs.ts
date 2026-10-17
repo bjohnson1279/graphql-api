@@ -349,18 +349,23 @@ type CalendarEvent {
   color: String!
 }
 
+type JobPage { items: [Job!]! hasMore: Boolean! nextCursor: String limit: Int! }
+type CalendarPage { items: [CalendarEvent!]! hasMore: Boolean! nextCursor: String limit: Int! }
+
 type Query {
   bookingSlots(date: String!): [BookingSlot!]!
   auditLogs(entityId: UUID): [AuditLog!]!
-  jobs(status: JobStatus): [Job!]!
-  jobsCalendar(customerId: UUID): [CalendarEvent!]!
+  jobs(status: JobStatus, limit: Int, cursor: String, from: DateTime, through: DateTime): [Job!]! @deprecated(reason: "Use jobsPage for pagination metadata")
+  jobsPage(status: JobStatus, limit: Int, cursor: String, customerId: UUID, technicianId: UUID, activeOnly: Boolean, from: DateTime, through: DateTime): JobPage!
+  jobsCalendar(customerId: UUID, limit: Int, cursor: String, from: DateTime, through: DateTime): [CalendarEvent!]! @deprecated(reason: "Use jobsCalendarPage for pagination metadata")
+  jobsCalendarPage(customerId: UUID, limit: Int, cursor: String, from: DateTime, through: DateTime): CalendarPage!
   serviceContracts(customerId: UUID): [ServiceContract!]!
   commissions(salesRepId: UUID): [Commission!]!
   customers: [Customer!]!
   customer(id: UUID!): Customer
   canvassPins: [CanvassPin!]!
   technicians: [Technician!]!
-  technicianSchedule(id: UUID!): [Job!]!
+  technicianSchedule(id: UUID!, limit: Int, cursor: String, from: DateTime, through: DateTime): [Job!]!
   staffDirectory: [User!]!
   trainingCourses: [Course!]!
   onboardingTasks(userId: UUID!): [OnboardingTask!]!

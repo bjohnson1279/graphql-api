@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../../shared/database';
 // Using any to skip type check for missing import if it's broken, or let's mock it
 const syncToErp = async (provider: string, resourceId: string, resourceType: string, payload: any) => { return { status: 'mock' } };
 

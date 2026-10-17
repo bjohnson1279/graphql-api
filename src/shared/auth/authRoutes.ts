@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { authenticationClient } from '../database';
 import { createHmac } from 'crypto';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { hashPassword, verifyPassword } from './password';
 import { authenticate, staffRoles } from './session';
-const prisma = new PrismaClient();
+const prisma = authenticationClient();
 const router = Router();
 router.post('/login', rateLimit({ windowMs: 900000, limit: 10, keyGenerator: req => ipKeyGenerator(req.socket.remoteAddress || '127.0.0.1') }), async (req, res) => {
   res.set('Cache-Control', 'no-store');

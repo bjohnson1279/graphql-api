@@ -1,6 +1,6 @@
 import { SessionActor } from '../../shared/auth/session';
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../../shared/database';
 
 const prisma = new PrismaClient();
 

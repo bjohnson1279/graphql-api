@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../../shared/database';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
@@ -25,6 +25,19 @@ export const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024, fi
 
 export class OnboardingController {
   
+
+  static async downloadDocument(req: Request, res: Response) {
+    try {
+      const id = String((req.params as any).id);
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(404).json({ error: 'Document not found' });
+      const document = await prisma.employeeDocument.findFirst({ where: { id, user: { tenantId: (req as any).user.tenantId } }, select: { filePath: true } });
+      if (!document) return res.status(404).json({ error: 'Document not found' });
+      const file = await fs.promises.realpath(document.filePath);
+      const roots = await Promise.all(['private-uploads/onboarding','uploads/onboarding'].map(root => fs.promises.realpath(path.join(process.cwd(), root)).catch(() => '')));
+      if (!roots.some(root => root && file.startsWith(root + path.sep)) || !(await fs.promises.stat(file)).isFile()) return res.status(404).json({ error: 'Document not found' });
+      res.set('Cache-Control','no-store'); return res.download(file, path.basename(file));
+    } catch { return res.status(404).json({ error: 'Document not found' }); }
+  }
   static async uploadDocument(req: Request, res: Response) {
     try {
       const { userId, taskId, documentType } = req.body;

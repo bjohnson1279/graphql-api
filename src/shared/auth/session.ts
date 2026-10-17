@@ -1,6 +1,6 @@
-import { PrismaClient } from '@prisma/client';
+import { authenticationClient } from '../database';
 import { callbackActor } from '../../domains/crm/callbackService';
-const prisma = new PrismaClient();
+const prisma = authenticationClient();
 export interface SessionActor { id: string; tenantId: string; role: string; email: string }
 export class SessionError extends Error { constructor(public status: number, message: string) { super(message); } }
 export async function authenticate(authorization?: string): Promise<SessionActor> {
@@ -15,6 +15,7 @@ export const staffRoles = ['SUPER_ADMIN', 'MANAGER', 'DISPATCHER', 'CUSTOMER_SER
 export function requiredRoles(path: string): string[] | null {
   const route = path.split('?')[0].replace(/\/$/, '');
   if (route === '/graphql') return null;
+  if (/^\/api\/jobs(\/|$)/.test(route)) return null;
   if (/^\/api\/v1\/(callbacks|inspections|devices|catalog|recurring|profitability|commercial|jobs)(\/|$)/.test(route)) return null;
   if (/^\/api\/(?:v1\/)?(hr|finance|inventory|marketing|quotes|invoices|payments|commissions|expenses|accounting)(\/|$)/.test(route)) return ['SUPER_ADMIN', 'MANAGER'];
   if (/^\/api\/(?:v1\/)?dispatch(\/|$)/.test(route)) return ['SUPER_ADMIN', 'MANAGER', 'DISPATCHER'];

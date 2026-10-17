@@ -1,3 +1,4 @@
+import { databaseContext, verifyDatabaseRoles } from './shared/database';
 import authRoutes from './shared/auth/authRoutes';
 import { authenticate, requiredRoles } from './shared/auth/session';
 import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default';
@@ -6,7 +7,6 @@ import { expressMiddleware } from '@apollo/server/express4';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import path from 'path';
 import { graphqlUploadExpress } from 'graphql-upload-minimal';
 import { typeDefs } from './typeDefs';
 import { resolvers } from './resolvers';
@@ -47,7 +47,10 @@ import fastifyExpress from '@fastify/express';
 dotenv.config();
 
 const startServer = async () => {
+  await verifyDatabaseRoles();
   const expressApp = express();
+  expressApp.set('json replacer', (key: string, value: unknown) => ['password_hash','passwordHash'].includes(key) ? undefined : value);
+  expressApp.use((req, res, next) => databaseContext.run({ jwt: req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7) : undefined }, next));
   const app = expressApp; // temp alias for routes
   const port = process.env.PORT || 8000;
 
@@ -59,7 +62,7 @@ const startServer = async () => {
 
   await server.start();
 
-  app.use(cors());
+  app.use(cors({exposedHeaders:['X-Page-Limit','X-Has-More','X-Next-Cursor']}));
   app.use(['/api/v1/catalog','/graphql'], express.json({ limit: '3000kb' }));
   app.use(express.json({ limit: '1500kb' }));
   app.use(express.urlencoded({ extended: true }));
@@ -93,7 +96,9 @@ const startServer = async () => {
   app.use('/api/v1/catalog', catalogRoutes);
   app.use('/api/finance', financeRoutes);
   app.use('/api/hr', hrRoutes);
+  app.use('/api/v1/hr', hrRoutes);
   app.use('/api/jobs', jobRoutes);
+  app.use('/api/v1/jobs', jobRoutes);
   app.use('/api/routing', routingRoutes);
   app.use('/api/technicians', technicianRoutes);
   app.use('/api/twilio', twilioRoutes);
@@ -101,8 +106,10 @@ const startServer = async () => {
   app.use('/api/v1/dispatch', dispatchRoutes);
   app.use('/api/v1/properties', propertyRoutes);
   app.use('/api/analytics', analyticsRoutes);
+  app.use('/api/v1/analytics', analyticsRoutes);
 
-  app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+  // Stored files require a scoped document lookup; never expose the upload directory.
+  app.use('/uploads', (req, res) => res.status(404).json({ error: 'Not found' }));
   
   app.use(
     '/graphql',

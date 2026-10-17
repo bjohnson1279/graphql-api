@@ -4,6 +4,7 @@ import { getStaff, getCourses, assignCertification } from './hrController';
 import { OnboardingController, upload } from './OnboardingController';
 
 const router = Router();
+router.get('/documents/:id/download', OnboardingController.downloadDocument);
 router.get('/staff', getStaff);
 router.get('/courses', getCourses);
 router.post('/certifications', assignCertification);

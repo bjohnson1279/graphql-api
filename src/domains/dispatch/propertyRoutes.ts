@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../../shared/database';
 import path from 'path';
 import fs from 'fs';
 import { randomUUID } from 'crypto';

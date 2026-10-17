@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../../shared/database';
 import { AgreementService } from './AgreementService';
 import path from 'path';
 import fs from 'fs';

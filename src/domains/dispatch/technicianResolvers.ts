@@ -10,7 +10,7 @@ async function run(ctx:any,action:string,body:any={}) {
 export const technicianResolvers={
  Query:{
   technicians:(_:unknown,args:any,ctx:any)=>run(ctx,'technicians'),
-  technicianSchedule:async(_:unknown,{id}:any,ctx:any)=>(await run(ctx,'list',{technician_id:id})).filter((j:any)=>!['completed','cancelled'].includes(j.status))
+  technicianSchedule:async(_:unknown,{id,...page}:any,ctx:any)=>(await run(ctx,'list',{...page,technician_id:id,status:'scheduled,in_progress'})).items
  },
  Mutation:{
   updateTechnicianLocation:async(_:unknown,args:any,ctx:any)=>{
