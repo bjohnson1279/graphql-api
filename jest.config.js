@@ -8,7 +8,8 @@ const hasLocalTsJest = fs.existsSync(localTsJest);
 module.exports = {
   preset: hasLocalTsJest ? 'ts-jest' : undefined,
   testEnvironment: 'node',
-  roots: ['<rootDir>/tests'],
+  roots: ['<rootDir>/src', '<rootDir>/tests'],
+  collectCoverageFrom: ['src/**/*.ts', '!src/**/*.d.ts'],
   moduleFileExtensions: ['ts', 'js'],
   ...(hasLocalTsJest
     ? {}
