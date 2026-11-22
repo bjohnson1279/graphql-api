@@ -32,6 +32,8 @@ import profitabilityRoutes from './domains/crm/profitabilityRoutes';
 import commercialRoutes from './domains/crm/commercialRoutes';
 import catalogRoutes from './domains/crm/catalogRoutes';
 import financeRoutes from './domains/billing/financeRoutes';
+import webhookRoutes from './domains/billing/webhookRoutes';
+import { startAutoChargeCron } from './domains/billing/autoCharge';
 import hrRoutes from './domains/hr/hrRoutes';
 import jobRoutes from './domains/dispatch/jobRoutes';
 import routingRoutes from './domains/dispatch/routingRoutes';
@@ -70,7 +72,15 @@ const startServer = async () => {
   app.set('trust proxy', 1);
   app.use('/api/v1/auth', authRoutes);
   app.use(async (req, res, next) => {
-    if (req.method === 'OPTIONS' || req.path === '/health' || req.path === '/api/v1/health') return next();
+    if (
+      req.method === 'OPTIONS' ||
+      req.path === '/health' ||
+      req.path === '/api/v1/health' ||
+      req.path.startsWith('/api/twilio') ||
+      req.path.startsWith('/api/webhooks/twilio') ||
+      req.path.startsWith('/api/webhooks/stripe') ||
+      req.path.startsWith('/api/v1/webhooks/stripe')
+    ) return next();
     try {
       const actor = await authenticate(req.headers.authorization);
       (req as any).user = actor;
@@ -102,6 +112,9 @@ const startServer = async () => {
   app.use('/api/routing', routingRoutes);
   app.use('/api/technicians', technicianRoutes);
   app.use('/api/twilio', twilioRoutes);
+  app.use('/api/webhooks/twilio', twilioRoutes);
+  app.use('/api/webhooks', webhookRoutes);
+  app.use('/api/v1/webhooks', webhookRoutes);
   app.use('/api/agreements', agreementRoutes);
   app.use('/api/v1/dispatch', dispatchRoutes);
   app.use('/api/v1/properties', propertyRoutes);
@@ -147,6 +160,7 @@ const startServer = async () => {
     startHealthScoreCron();
     startJobGenerationCron();
     startPreVisitNotificationCron();
+    startAutoChargeCron();
   }
 
 };

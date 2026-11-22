@@ -20,7 +20,8 @@ const mPrismaClient: any = {
   employeeCertification: { create: jest.fn() },
   serviceContract: { findMany: jest.fn() },
   commission: { findMany: jest.fn() },
-  invoice: { findMany: jest.fn() },
+  invoice: { findMany: jest.fn(), update: jest.fn() },
+  payment: { create: jest.fn() },
   serviceAgreement: { findUnique: jest.fn() },
 };
 
@@ -62,6 +63,7 @@ jest.mock('fs', () => ({
 }));
 
 import { stripeService } from '../src/domains/billing/stripeService';
+import { processAutoCharges } from '../src/domains/billing/autoCharge';
 import { ClimateService } from '../src/domains/analytics/ClimateService';
 import { getStaff, getCourses, assignCertification } from '../src/domains/hr/hrController';
 import { getFinancialReport } from '../src/domains/billing/financeController';
@@ -104,6 +106,16 @@ describe('StripeService, ClimateService HTTP, HR/Finance Controllers, and Agreem
 
     mockStripe.paymentMethods.list.mockResolvedValueOnce({ data: [] });
     await expect(stripeService.chargeCustomer('cus_empty', 500)).rejects.toThrow('No payment methods found');
+
+    mPrismaClient.invoice.findMany.mockResolvedValueOnce([
+      { id: 'inv-g1', totalAmount: 95.0, job: { customerId: 'cust-g1' } },
+    ]);
+    mockStripe.paymentIntents.create.mockResolvedValueOnce({ id: 'pi_g_auto' });
+    mPrismaClient.payment.create.mockResolvedValueOnce({ id: 'pmt-g1' });
+    mPrismaClient.invoice.update.mockResolvedValueOnce({ id: 'inv-g1', status: 'paid' });
+
+    const autoSummary = await processAutoCharges(mPrismaClient);
+    expect(autoSummary).toEqual({ processed: 1, succeeded: 1, failed: 0 });
   });
 
   it('ClimateService.getClimateData parses Open-Meteo, caches, and falls back on errors', async () => {
