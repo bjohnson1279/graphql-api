@@ -29,9 +29,19 @@ export const playbookResolvers = {
       ctx: { authorization?: string }
     ) => {
       if (
-        !['settings', 'save_brief', 'publish_template', 'start_run', 'acknowledge', 'save_run', 'submit', 'review'].includes(
-          action
-        )
+        ![
+          'settings',
+          'save_brief',
+          'publish_template',
+          'retire_template',
+          'assign_template',
+          'completion_check',
+          'start_run',
+          'acknowledge',
+          'save_run',
+          'submit',
+          'review',
+        ].includes(action)
       ) {
         throw new GraphQLError('Unknown playbook action');
       }

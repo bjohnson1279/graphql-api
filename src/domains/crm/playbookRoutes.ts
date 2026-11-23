@@ -21,8 +21,11 @@ const route = (method: 'get' | 'post', url: string, action: string) =>
 route('get', '/settings', 'settings');
 route('post', '/settings', 'settings');
 route('get', '/options', 'options');
+route('get', '/completion-check', 'completion_check');
 route('post', '/briefs', 'save_brief');
 route('post', '/templates', 'publish_template');
+route('post', '/templates/retire', 'retire_template');
+route('post', '/assignments', 'assign_template');
 route('get', '/', 'list');
 route('post', '/', 'start_run');
 route('get', '/:id', 'get');
