@@ -6,5 +6,5 @@ async function run(ctx:{authorization?:string},action:string,input:Record<string
 }
 export const deviceResolvers={
  Query:{devices:(_:unknown,args:Record<string,unknown>,ctx:{authorization?:string})=>run(ctx,'list',args),device:(_:unknown,args:Record<string,unknown>,ctx:{authorization?:string})=>run(ctx,'get',args),deviceLookup:(_:unknown,args:Record<string,unknown>,ctx:{authorization?:string})=>run(ctx,'lookup',args),deviceSettings:(_:unknown,args:Record<string,unknown>,ctx:{authorization?:string})=>run(ctx,'settings',args),deviceOptions:(_:unknown,args:Record<string,unknown>,ctx:{authorization?:string})=>run(ctx,'options',args)},
- Mutation:{deviceCommand:(_:unknown,{action,input}:{action:string,input:Record<string,unknown>},ctx:{authorization?:string})=>{if(!['settings','create','install','relocate','retire','replace'].includes(action))throw new GraphQLError('Unknown device action');return run(ctx,action,input);}}
+ Mutation:{deviceCommand:(_:unknown,{action,input}:{action:string,input:Record<string,unknown>},ctx:{authorization?:string})=>{if(!['settings','create','install','relocate','retire','replace','record_service'].includes(action))throw new GraphQLError('Unknown device action');return run(ctx,action,input);}}
 };

@@ -6,5 +6,5 @@ async function run(ctx:{authorization?:string},action:string,input:Record<string
 }
 export const recurringResolvers={
  Query:{recurringExceptions:(_:unknown,args:Record<string,unknown>,ctx:{authorization?:string})=>run(ctx,'list',args),recurringException:(_:unknown,args:Record<string,unknown>,ctx:{authorization?:string})=>run(ctx,'get',args),recurringSettings:(_:unknown,args:Record<string,unknown>,ctx:{authorization?:string})=>run(ctx,'settings_read',args)},
- Mutation:{recurringCommand:(_:unknown,{action,input}:{action:string,input:Record<string,unknown>},ctx:{authorization?:string})=>{if(!['settings','assess'].includes(action))throw new GraphQLError('Unknown recurring action');return run(ctx,action,input);}}
+ Mutation:{recurringCommand:(_:unknown,{action,input}:{action:string,input:Record<string,unknown>},ctx:{authorization?:string})=>{if(!['settings','assess','resolve'].includes(action))throw new GraphQLError('Unknown recurring action');return run(ctx,action,input);}}
 };

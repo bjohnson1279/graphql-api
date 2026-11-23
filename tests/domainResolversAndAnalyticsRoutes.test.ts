@@ -120,6 +120,7 @@ describe('Remaining Domain Resolvers, Dispatch Controller, and Analytics Export 
     expect(await deviceResolvers.Query.deviceSettings(null, {}, ctx)).toEqual({ ok: true });
     expect(await deviceResolvers.Query.deviceOptions(null, {}, ctx)).toEqual({ ok: true });
     expect(await deviceResolvers.Mutation.deviceCommand(null, { action: 'create', input: {} }, ctx)).toEqual({ ok: true });
+    expect(await deviceResolvers.Mutation.deviceCommand(null, { action: 'record_service', input: {} }, ctx)).toEqual({ ok: true });
     expect(() => deviceResolvers.Mutation.deviceCommand(null, { action: 'bad', input: {} }, ctx)).toThrow('Unknown device action');
 
     mockInspectionCommand.mockResolvedValue({ ok: true });
@@ -129,12 +130,14 @@ describe('Remaining Domain Resolvers, Dispatch Controller, and Analytics Export 
     expect(await inspectionResolvers.Query.inspectionOptions(null, {}, ctx)).toEqual({ ok: true });
     expect(await inspectionResolvers.Query.inspectionAttachment(null, {}, ctx)).toEqual({ ok: true });
     expect(await inspectionResolvers.Mutation.inspectionCommand(null, { action: 'submit', input: {} }, ctx)).toEqual({ ok: true });
+    expect(await inspectionResolvers.Mutation.inspectionCommand(null, { action: 'propose_treatment', input: {} }, ctx)).toEqual({ ok: true });
     expect(() => inspectionResolvers.Mutation.inspectionCommand(null, { action: 'bad', input: {} }, ctx)).toThrow('Unknown inspection action');
 
     mockProfitabilityCommand.mockResolvedValue({ ok: true });
     expect(await profitabilityResolvers.Query.jobCosts(null, {}, ctx)).toEqual({ ok: true });
     expect(await profitabilityResolvers.Query.jobCost(null, { id: 'j-1' }, ctx)).toEqual({ ok: true });
     expect(await profitabilityResolvers.Query.profitabilitySettings(null, {}, ctx)).toEqual({ ok: true });
+    expect(await profitabilityResolvers.Query.profitabilityRollup(null, {}, ctx)).toEqual({ ok: true });
     expect(await profitabilityResolvers.Mutation.profitabilityCommand(null, { action: 'record', input: {} }, ctx)).toEqual({ ok: true });
     expect(() => profitabilityResolvers.Mutation.profitabilityCommand(null, { action: 'bad', input: {} }, ctx)).toThrow('Unknown profitability action');
 
@@ -143,6 +146,7 @@ describe('Remaining Domain Resolvers, Dispatch Controller, and Analytics Export 
     expect(await recurringResolvers.Query.recurringException(null, { id: 'r-1' }, ctx)).toEqual({ ok: true });
     expect(await recurringResolvers.Query.recurringSettings(null, {}, ctx)).toEqual({ ok: true });
     expect(await recurringResolvers.Mutation.recurringCommand(null, { action: 'assess', input: {} }, ctx)).toEqual({ ok: true });
+    expect(await recurringResolvers.Mutation.recurringCommand(null, { action: 'resolve', input: {} }, ctx)).toEqual({ ok: true });
     expect(() => recurringResolvers.Mutation.recurringCommand(null, { action: 'bad', input: {} }, ctx)).toThrow('Unknown recurring action');
   });
 

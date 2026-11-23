@@ -7,6 +7,6 @@ async function run(ctx:{authorization?:string},action:string,input:Record<string
 export const inspectionResolvers={
  Query:{inspections:(_:unknown,args:Record<string,unknown>,ctx:{authorization?:string})=>run(ctx,'list',args),inspection:(_:unknown,args:Record<string,unknown>,ctx:{authorization?:string})=>run(ctx,'get',args),inspectionSettings:(_:unknown,args:Record<string,unknown>,ctx:{authorization?:string})=>run(ctx,'settings',args),inspectionOptions:(_:unknown,args:Record<string,unknown>,ctx:{authorization?:string})=>run(ctx,'options',args),inspectionAttachment:(_:unknown,args:Record<string,unknown>,ctx:{authorization?:string})=>run(ctx,'attachment_get',args)},
  Mutation:{inspectionCommand:(_:unknown,{action,input}:{action:string,input:Record<string,unknown>},ctx:{authorization?:string})=>{
-  if(!['settings','create','start','save','submit','review','cancel','attachment'].includes(action))throw new GraphQLError('Unknown inspection action');return run(ctx,action,input);
+  if(!['settings','create','start','save','submit','review','cancel','attachment','propose_treatment'].includes(action))throw new GraphQLError('Unknown inspection action');return run(ctx,action,input);
  }}
 };

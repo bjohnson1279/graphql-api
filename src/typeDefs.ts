@@ -747,6 +747,9 @@ extend type Query {
   playbookRun(id: UUID!): CallbackJSON!
   playbookSettings: CallbackJSON!
   playbookOptions: CallbackJSON!
+  profitabilityRollup: CallbackJSON!
+  commercialAccountSummary(id: UUID!): CallbackJSON!
+  catalogComplianceSummary: CallbackJSON!
 }
 
 extend type Mutation {
