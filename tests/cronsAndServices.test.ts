@@ -45,7 +45,21 @@ const mPrismaClient: any = {
   propertyPestRiskScore: {
     create: jest.fn(),
   },
-  $queryRaw: jest.fn().mockResolvedValue([{ id: 'c-1' }]),
+  automatedFollowup: {
+    findMany: jest.fn(),
+    update: jest.fn(),
+  },
+  inventoryItem: {
+    findMany: jest.fn(),
+  },
+  purchaseOrder: {
+    findFirst: jest.fn(),
+    create: jest.fn(),
+  },
+  user: {
+    findMany: jest.fn(),
+  },
+  $queryRaw: jest.fn().mockResolvedValue([{ id: 'c-1', result: { ok: true } }]),
   $transaction: jest.fn(async (cb: any) => cb(mPrismaClient)),
 };
 
@@ -83,9 +97,12 @@ import { startNotificationCron } from '../src/domains/comms/NotificationCron';
 import { startPreVisitNotificationCron } from '../src/domains/comms/PreVisitNotificationCron';
 import { startJobGenerationCron } from '../src/domains/dispatch/JobGenerationCron';
 import { startHealthScoreCron } from '../src/domains/crm/HealthScoreCron';
+import { startFollowUpCron } from '../src/domains/sales/FollowUpCron';
+import { startInventoryCron } from '../src/domains/dispatch/InventoryCron';
 import { HealthScoreService } from '../src/domains/crm/HealthScoreService';
 import { RoutingService } from '../src/domains/dispatch/RoutingService';
 import { PestRiskService } from '../src/domains/analytics/pestRiskService';
+import { playbookResolvers } from '../src/domains/crm/playbookResolvers';
 
 describe('Crons, HealthScore, Routing, and PestRisk Services (GraphQL)', () => {
   beforeEach(() => {
@@ -234,5 +251,31 @@ describe('Crons, HealthScore, Routing, and PestRisk Services (GraphQL)', () => {
     const pred = await PestRiskService.calculatePropertyRisk('p-1', 't-1');
     expect(pred.overallRiskScore).toBeGreaterThanOrEqual(70);
     expect(pred.propertyId).toBe('p-1');
+  });
+
+  it('FollowUpCron, InventoryCron, and playbookResolvers execute cleanly', async () => {
+    startFollowUpCron();
+    mPrismaClient.automatedFollowup.findMany.mockResolvedValueOnce([
+      { id: 'fu-1', customerId: 'c-1', customer: { name: 'Alice' }, campaign: { name: 'Spring' } },
+      { id: 'fu-2', customerId: 'c-2', customer: { name: 'Bob' }, campaign: null },
+    ]);
+    mPrismaClient.customerEmail.findFirst
+      .mockResolvedValueOnce({ emailAddress: 'alice@example.com' })
+      .mockResolvedValueOnce(null);
+    await scheduledTasks[scheduledTasks.length - 1].fn();
+    expect(mPrismaClient.automatedFollowup.update).toHaveBeenCalledTimes(2);
+
+    startInventoryCron();
+    mPrismaClient.inventoryItem.findMany.mockResolvedValueOnce([
+      { id: 'it-1', tenantId: 't-1', name: 'Termidor', sku: 'TRM-1', quantity: 2, minimumThreshold: 5 },
+    ]);
+    mPrismaClient.purchaseOrder.findFirst.mockResolvedValueOnce(null);
+    mPrismaClient.user.findMany.mockResolvedValueOnce([{ email: 'admin@example.com' }]);
+    await scheduledTasks[scheduledTasks.length - 1].fn();
+    expect(mPrismaClient.purchaseOrder.create).toHaveBeenCalledTimes(1);
+
+    await expect(
+      playbookResolvers.Mutation.playbookCommand(null, { action: 'invalid_action', input: {} }, {})
+    ).rejects.toThrow('Unknown playbook action');
   });
 });

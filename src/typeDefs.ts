@@ -742,4 +742,15 @@ extend type Mutation {
   setCallbacksEnabled(enabled: Boolean!): CallbackJSON!
 }
 
+extend type Query {
+  playbookRuns(job_id: UUID, property_id: UUID, state: String): CallbackJSON!
+  playbookRun(id: UUID!): CallbackJSON!
+  playbookSettings: CallbackJSON!
+  playbookOptions: CallbackJSON!
+}
+
+extend type Mutation {
+  playbookCommand(action: String!, input: CallbackJSON!): CallbackJSON!
+}
+
 `;

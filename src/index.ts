@@ -18,6 +18,8 @@ import { startNotificationCron } from './domains/comms/NotificationCron';
 import { startHealthScoreCron } from './domains/crm/HealthScoreCron';
 import { startJobGenerationCron } from './domains/dispatch/JobGenerationCron';
 import { startPreVisitNotificationCron } from './domains/comms/PreVisitNotificationCron';
+import { startFollowUpCron } from './domains/sales/FollowUpCron';
+import { startInventoryCron } from './domains/dispatch/InventoryCron';
 
 import twilioRoutes from './domains/comms/twilioRoutes';
 import canvassRoutes from './domains/sales/canvassRoutes';
@@ -163,6 +165,8 @@ const startServer = async () => {
     startJobGenerationCron();
     startPreVisitNotificationCron();
     startAutoChargeCron();
+    startFollowUpCron();
+    startInventoryCron();
   }
 
 };
