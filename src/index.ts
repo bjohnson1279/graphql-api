@@ -31,6 +31,7 @@ import recurringRoutes from './domains/crm/recurringRoutes';
 import profitabilityRoutes from './domains/crm/profitabilityRoutes';
 import commercialRoutes from './domains/crm/commercialRoutes';
 import catalogRoutes from './domains/crm/catalogRoutes';
+import playbookRoutes from './domains/crm/playbookRoutes';
 import financeRoutes from './domains/billing/financeRoutes';
 import webhookRoutes from './domains/billing/webhookRoutes';
 import { startAutoChargeCron } from './domains/billing/autoCharge';
@@ -104,6 +105,7 @@ const startServer = async () => {
   app.use('/api/v1/profitability', profitabilityRoutes);
   app.use('/api/v1/commercial', commercialRoutes);
   app.use('/api/v1/catalog', catalogRoutes);
+  app.use('/api/v1/playbooks', playbookRoutes);
   app.use('/api/finance', financeRoutes);
   app.use('/api/hr', hrRoutes);
   app.use('/api/v1/hr', hrRoutes);

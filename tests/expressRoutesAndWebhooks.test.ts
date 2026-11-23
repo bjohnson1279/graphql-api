@@ -52,6 +52,11 @@ jest.mock('../src/domains/crm/recurringService', () => ({
   CallbackError: MockCallbackError,
   recurringCommand: (...args: any[]) => mockCmd(...args),
 }));
+jest.mock('../src/domains/crm/playbookService', () => ({
+  callbackActor: (...args: any[]) => mockActor(...args),
+  CallbackError: MockCallbackError,
+  playbookCommand: (...args: any[]) => mockCmd(...args),
+}));
 
 const mockConstructEvent = jest.fn();
 jest.mock('../src/domains/billing/stripeService', () => ({
@@ -67,6 +72,7 @@ import deviceRoutes from '../src/domains/crm/deviceRoutes';
 import inspectionRoutes from '../src/domains/crm/inspectionRoutes';
 import profitabilityRoutes from '../src/domains/crm/profitabilityRoutes';
 import recurringRoutes from '../src/domains/crm/recurringRoutes';
+import playbookRoutes from '../src/domains/crm/playbookRoutes';
 import propertyRoutes from '../src/domains/dispatch/propertyRoutes';
 import webhookRoutes from '../src/domains/billing/webhookRoutes';
 
@@ -118,6 +124,10 @@ describe('GraphQL Express Routes, Property Photos, and Stripe Webhooks', () => {
       [catalogRoutes, 'post', '/'],
       [deviceRoutes, 'get', '/'],
       [deviceRoutes, 'post', '/'],
+      [playbookRoutes, 'get', '/'],
+      [playbookRoutes, 'post', '/'],
+      [playbookRoutes, 'post', '/briefs'],
+      [playbookRoutes, 'post', '/templates'],
       [inspectionRoutes, 'get', '/'],
       [inspectionRoutes, 'post', '/'],
       [profitabilityRoutes, 'get', '/'],
