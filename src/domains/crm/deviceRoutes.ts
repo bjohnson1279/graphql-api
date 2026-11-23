@@ -8,5 +8,5 @@ const route=(method:'get'|'post',url:string,action:string)=>router[method](url,a
 });
 route('get','/settings','settings');route('post','/settings','settings');route('get','/options','options');route('get','/lookup','lookup');
 route('get','/','list');route('post','/','create');route('get','/:id','get');
-for(const action of ['install','relocate','retire','replace'])route('post','/:id/'+action,action);
+for(const action of ['install','relocate','retire','replace','record_service'])route('post','/:id/'+action,action);
 export default router;
