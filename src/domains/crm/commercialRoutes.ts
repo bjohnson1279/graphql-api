@@ -26,4 +26,5 @@ route('post','/:id/contacts','save_contact');
 route('post','/:id/contacts/:contact_id','save_contact');
 route('post','/:id/contacts/:contact_id/archive','archive_contact');
 route('get','/:id/events','events');
+route('get','/:id/summary','summary');
 export default router;
