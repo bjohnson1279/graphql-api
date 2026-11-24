@@ -359,6 +359,7 @@ type Query {
   jobsPage(status: JobStatus, limit: Int, cursor: String, customerId: UUID, technicianId: UUID, activeOnly: Boolean, from: DateTime, through: DateTime): JobPage!
   jobsCalendar(customerId: UUID, limit: Int, cursor: String, from: DateTime, through: DateTime): [CalendarEvent!]! @deprecated(reason: "Use jobsCalendarPage for pagination metadata")
   jobsCalendarPage(customerId: UUID, limit: Int, cursor: String, from: DateTime, through: DateTime): CalendarPage!
+  jobSignature(id: UUID!): JSON!
   serviceContracts(customerId: UUID): [ServiceContract!]!
   commissions(salesRepId: UUID): [Commission!]!
   customers: [Customer!]!
@@ -508,6 +509,7 @@ type Mutation {
   updateJobStatus(id: UUID!, status: JobStatus!): Job!
   clockInJob(id: UUID!): Job!
   clockOutJob(id: UUID!): Job!
+  recordJobSignature(id: UUID!, signatureDataUrl: String!, capturedAt: String): JSON!
   createCanvassPin(salesRepId: UUID!, lat: Float!, lng: Float!, status: String!): CanvassPin!
   logContact(customerId: UUID!, channel: String!, direction: String!, summary: String): ContactLog!
   updateTechnicianLocation(id: UUID!, lat: Float!, lng: Float!): Technician!

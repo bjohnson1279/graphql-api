@@ -14,12 +14,14 @@ export const jobResolvers = {
   jobs: (_:unknown,args:any,ctx:any)=>run(ctx,'list',args),
   jobsCalendar: (_:unknown,args:any,ctx:any)=>run(ctx,'calendar',args),
   jobsPage: (_:unknown,args:any,ctx:any)=>run(ctx,'list',args,true),
-  jobsCalendarPage: (_:unknown,args:any,ctx:any)=>run(ctx,'calendar',args,true)
+  jobsCalendarPage: (_:unknown,args:any,ctx:any)=>run(ctx,'calendar',args,true),
+  jobSignature: (_:unknown,args:any,ctx:any)=>run(ctx,'get_signature',args)
  },
  Mutation: {
   createJob: (_:unknown,args:any,ctx:any)=>run(ctx,'create',args),
   updateJobStatus: (_:unknown,args:any,ctx:any)=>run(ctx,'update',args),
   clockInJob: (_:unknown,args:any,ctx:any)=>run(ctx,'clock_in',args),
-  clockOutJob: (_:unknown,args:any,ctx:any)=>run(ctx,'clock_out',args)
+  clockOutJob: (_:unknown,args:any,ctx:any)=>run(ctx,'clock_out',args),
+  recordJobSignature: (_:unknown,args:any,ctx:any)=>run(ctx,'record_signature',args)
  }
 };
