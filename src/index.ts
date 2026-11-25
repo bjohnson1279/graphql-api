@@ -51,7 +51,7 @@ import fastifyExpress from '@fastify/express';
 
 dotenv.config();
 
-const startServer = async () => {
+export const startServer = async (options: { listen?: boolean } = { listen: true }) => {
   await verifyDatabaseRoles();
   const expressApp = express();
   expressApp.set('json replacer', (key: string, value: unknown) => ['password_hash','passwordHash'].includes(key) ? undefined : value);
@@ -158,7 +158,11 @@ const startServer = async () => {
   await fastify.register(fastifyExpress);
   fastify.use(expressApp);
 
-  await fastify.listen({ port: Number(port), host: '0.0.0.0' });
+  if (options.listen !== false) {
+    await fastify.listen({ port: Number(port), host: '0.0.0.0' });
+  } else {
+    await fastify.ready();
+  }
   if (process.env.ENABLE_BACKGROUND_JOBS !== 'false') {
     startNotificationCron();
     startHealthScoreCron();
@@ -169,9 +173,12 @@ const startServer = async () => {
     startInventoryCron();
   }
 
+  return { app: expressApp, fastify, server };
 };
 
-startServer().catch((err) => {
-  console.error('Error starting server:', err);
-  process.exit(1);
-});
+if (require.main === module) {
+  startServer().catch((err) => {
+    console.error('Error starting server:', err);
+    process.exit(1);
+  });
+}
