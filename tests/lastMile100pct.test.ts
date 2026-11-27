@@ -26,6 +26,11 @@ import { recurringResolvers } from '../src/domains/crm/recurringResolvers';
 import { chatResolvers } from '../src/domains/comms/chatResolvers';
 import { hrResolvers } from '../src/domains/hr/resolvers';
 import { usageMetering } from '../src/shared/middleware/usageMetering';
+import { auditMiddleware } from '../src/shared/middleware/auditMiddleware';
+import { jobResolvers } from '../src/domains/dispatch/jobResolvers';
+import { optimizeRoute } from '../src/domains/dispatch/dispatchController';
+import { createJob } from '../src/domains/dispatch/jobController';
+import { dispatchResolvers } from '../src/domains/dispatch/resolvers';
 
 function makeRes() {
   const listeners: Record<string, Function[]> = {};
@@ -100,5 +105,48 @@ describe('GraphQL Wave 29: last-mile CRM route/resolver catches, chat/hr resolve
     usageMetering({ method: 'GET', path: '/graphql', route: { path: '/graphql' }, user: { tenantId: 't1' } } as any, mRes, next);
     expect(next).toHaveBeenCalled();
     await mRes.emit('finish');
+
+    // auditMiddleware UUID extraction + DB error catch
+    mockPrisma.$executeRawUnsafe.mockRejectedValueOnce(new Error('audit err'));
+    const aRes = makeRes();
+    auditMiddleware(
+      {
+        method: 'POST',
+        path: '/api/v1/jobs/11111111-1111-1111-1111-111111111111',
+        ip: '127.0.0.1',
+        get: () => 'jest',
+        body: { ok: true },
+        user: { id: 'u1', tenantId: 't1', role: 'ADMIN' },
+      } as any,
+      aRes,
+      jest.fn()
+    );
+    await aRes.emit('finish');
+
+    // jobResolvers jobSignature & recordJobSignature
+    await expect(jobResolvers.Query.jobSignature({}, { jobId: 'j1' }, {})).rejects.toThrow();
+    await expect(jobResolvers.Mutation.recordJobSignature({}, { jobId: 'j1', signatureSvg: '<svg/>' }, {})).rejects.toThrow();
+
+    // dispatchController.optimizeRoute error catch
+    const rOpt = makeRes();
+    await optimizeRoute({ headers: {}, body: {} } as any, rOpt);
+    expect(rOpt.statusCode).toBeGreaterThanOrEqual(400);
+
+    // dispatchResolvers error catch
+    const firstDispatchMutation = Object.keys(dispatchResolvers.Mutation)[0];
+    await expect((dispatchResolvers.Mutation as any)[firstDispatchMutation]({}, {}, {})).rejects.toThrow();
+
+    // jobController.createJob success path
+    mockPrisma.$queryRaw.mockResolvedValueOnce([{ result: { id: 'j-new' } }]);
+    const rCreate = makeRes();
+    process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret-key';
+    const jwt = require('jsonwebtoken');
+    const tok = jwt.sign(
+      { sub: '11111111-1111-1111-1111-111111111111', id: '11111111-1111-1111-1111-111111111111', tenantId: '22222222-2222-2222-2222-222222222222', role: 'ADMIN' },
+      process.env.JWT_SECRET,
+      { expiresIn: '1h' }
+    );
+    await createJob({ headers: { authorization: `Bearer ${tok}` }, body: { customerId: 'c1' }, params: {} } as any, rCreate);
+    expect(rCreate.statusCode).toBe(201);
   });
 });
