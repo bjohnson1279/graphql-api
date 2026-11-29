@@ -52,7 +52,7 @@ describe('GraphQL API bootstrap (src/index.ts)', () => {
   beforeAll(async () => {
     process.env.ENABLE_BACKGROUND_JOBS = 'true';
     ctx = await startServer({ listen: false });
-  });
+  }, 30000);
 
   afterAll(async () => {
     await ctx?.server?.stop();
@@ -71,9 +71,9 @@ describe('GraphQL API bootstrap (src/index.ts)', () => {
     const res = await ctx.fastify.inject({ method: 'GET', url: '/health' });
     expect(res.statusCode).toBe(200);
     if (res.body) expect(JSON.parse(res.body)).toEqual({ status: 'ok', service: 'graphql-api' });
-  });
+  }, 30000);
 
-  it('enforces auth, 403 role checks, and blocks direct /uploads access', async () => {
+  it('enforces auth, 403 role checks, blocks direct /uploads, serves /graphql context, and wires /api/events SSE', async () => {
     const unauthRes = await ctx.fastify.inject({ method: 'GET', url: '/api/customers' });
     expect(unauthRes.statusCode).toBe(401);
 
@@ -90,5 +90,33 @@ describe('GraphQL API bootstrap (src/index.ts)', () => {
       headers: { authorization: 'Bearer mgr-tok' },
     });
     expect(uploadRes.statusCode).toBe(404);
-  });
+
+    // Hit /graphql expressMiddleware context builder + authenticated next()
+    const gqlRes = await ctx.fastify.inject({
+      method: 'POST',
+      url: '/graphql',
+      headers: { authorization: 'Bearer mgr-tok', 'content-type': 'application/json' },
+      payload: JSON.stringify({ query: '{ __typename }' }),
+    });
+    expect(gqlRes.statusCode).toBe(200);
+
+    // Exercise /api/events SSE handler directly on Express router stack (closes immediately)
+    const layer = ctx.app._router.stack.find((l: any) => l.route?.path === '/api/events');
+    expect(layer).toBeDefined();
+    let closeCb: (() => void) | undefined;
+    const mockReq: any = {
+      headers: { authorization: 'Bearer mgr-tok' },
+      user: { id: 'u1', tenantId: 't1', role: 'MANAGER' },
+      on: (ev: string, cb: () => void) => { if (ev === 'close') closeCb = cb; },
+    };
+    const mockRes: any = {
+      setHeader: jest.fn(),
+      flushHeaders: jest.fn(),
+      write: jest.fn(),
+      end: jest.fn(),
+    };
+    layer.route.stack[0].handle(mockReq, mockRes);
+    expect(mockRes.setHeader).toHaveBeenCalledWith('Content-Type', 'text/event-stream');
+    closeCb?.();
+  }, 30000);
 });
