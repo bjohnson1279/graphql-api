@@ -119,4 +119,20 @@ describe('GraphQL API bootstrap (src/index.ts)', () => {
     expect(mockRes.setHeader).toHaveBeenCalledWith('Content-Type', 'text/event-stream');
     closeCb?.();
   }, 30000);
+
+  it('binds on an ephemeral port when listen: true and shuts down cleanly', async () => {
+    const prevPort = process.env.PORT;
+    const prevJobs = process.env.ENABLE_BACKGROUND_JOBS;
+    process.env.PORT = '0';
+    process.env.ENABLE_BACKGROUND_JOBS = 'false';
+    const live = await startServer({ listen: true });
+    try {
+      expect(live.fastify.server.address()).toBeTruthy();
+    } finally {
+      await live.server.stop();
+      await live.fastify.close();
+      if (prevPort === undefined) delete process.env.PORT; else process.env.PORT = prevPort;
+      if (prevJobs === undefined) delete process.env.ENABLE_BACKGROUND_JOBS; else process.env.ENABLE_BACKGROUND_JOBS = prevJobs;
+    }
+  }, 30000);
 });
