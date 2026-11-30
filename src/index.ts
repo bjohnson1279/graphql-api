@@ -14,6 +14,12 @@ import { apiLimiter } from './shared/middleware/rateLimiter';
 import { usageMetering } from './shared/middleware/usageMetering';
 import { auditMiddleware } from './shared/middleware/auditMiddleware';
 import auditLogRoutes from './shared/auditLogRoutes';
+import {
+  bookingRestRoutes,
+  surveyRestRoutes,
+  inventoryRestRoutes,
+  marketingRestRoutes,
+} from './shared/restParityRoutes';
 // Domain imports
 import { startNotificationCron } from './domains/comms/NotificationCron';
 import { startHealthScoreCron } from './domains/crm/HealthScoreCron';
@@ -133,6 +139,10 @@ export const startServer = async (options: { listen?: boolean } = { listen: true
   app.use('/api/analytics', analyticsRoutes);
   app.use('/api/v1/analytics', analyticsRoutes);
   app.use('/api/v1/audit-logs', auditLogRoutes);
+  app.use('/api/v1/booking', bookingRestRoutes);
+  app.use('/api/v1/surveys', surveyRestRoutes);
+  app.use('/api/v1/inventory', inventoryRestRoutes);
+  app.use('/api/v1/marketing', marketingRestRoutes);
 
   // Stored files require a scoped document lookup; never expose the upload directory.
   app.use('/uploads', (req, res) => res.status(404).json({ error: 'Not found' }));
