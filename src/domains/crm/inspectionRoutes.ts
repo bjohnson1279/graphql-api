@@ -9,5 +9,6 @@ const route=(method:'get'|'post',url:string,action:string)=>router[method](url,a
 route('get','/settings','settings');route('post','/settings','settings');route('get','/options','options');
 route('get','/','list');route('post','/','create');route('get','/:id','get');
 route('get','/:id/attachments/:attachment_id','attachment_get');
-for(const action of ['start','save','submit','review','cancel','attachment','propose_treatment'])route('post','/:id/'+action,action);
+route('get','/:id/proposals','list_proposals');
+for(const action of ['start','save','submit','review','cancel','attachment','propose_treatment','record_consent','decline_proposal'])route('post','/:id/'+action,action);
 export default router;
