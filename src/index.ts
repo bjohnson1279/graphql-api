@@ -97,10 +97,13 @@ export const startServer = async (options: { listen?: boolean } = { listen: true
   app.use('/api', apiLimiter, usageMetering, auditMiddleware);
   app.use('/graphql', apiLimiter, usageMetering, auditMiddleware);
 
-  // REST routes
+  // REST routes (legacy /api/* + canonical /api/v1/* parity aliases)
   app.use('/api/canvass', canvassRoutes);
+  app.use('/api/v1/sales', canvassRoutes);
   app.use('/api/contracts', contractRoutes);
+  app.use('/api/v1/contracts', contractRoutes);
   app.use('/api/customers', customerRoutes);
+  app.use('/api/v1/customers', customerRoutes);
   app.use('/api/v1/callbacks', callbackRoutes);
   app.use('/api/v1/inspections', inspectionRoutes);
   app.use('/api/v1/devices', deviceRoutes);
@@ -110,17 +113,21 @@ export const startServer = async (options: { listen?: boolean } = { listen: true
   app.use('/api/v1/catalog', catalogRoutes);
   app.use('/api/v1/playbooks', playbookRoutes);
   app.use('/api/finance', financeRoutes);
+  app.use('/api/v1/finance', financeRoutes);
   app.use('/api/hr', hrRoutes);
   app.use('/api/v1/hr', hrRoutes);
   app.use('/api/jobs', jobRoutes);
   app.use('/api/v1/jobs', jobRoutes);
   app.use('/api/routing', routingRoutes);
+  app.use('/api/v1/routing', routingRoutes);
   app.use('/api/technicians', technicianRoutes);
+  app.use('/api/v1/technicians', technicianRoutes);
   app.use('/api/twilio', twilioRoutes);
   app.use('/api/webhooks/twilio', twilioRoutes);
   app.use('/api/webhooks', webhookRoutes);
   app.use('/api/v1/webhooks', webhookRoutes);
   app.use('/api/agreements', agreementRoutes);
+  app.use('/api/v1/agreements', agreementRoutes);
   app.use('/api/v1/dispatch', dispatchRoutes);
   app.use('/api/v1/properties', propertyRoutes);
   app.use('/api/analytics', analyticsRoutes);
