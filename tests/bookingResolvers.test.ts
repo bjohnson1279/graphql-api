@@ -1,6 +1,14 @@
 const mockPrisma = {
   job: {
     create: jest.fn(),
+    count: jest.fn(),
+    findMany: jest.fn(),
+  },
+  serviceContract: {
+    count: jest.fn(),
+  },
+  technician: {
+    count: jest.fn(),
   },
 };
 
@@ -39,12 +47,27 @@ describe('bookingResolvers', () => {
           expect(typeof slot.time).toBe('string');
         });
       });
+      it('should mark overlapping slots unavailable when technician capacity is full', async () => {
+        mockPrisma.technician.count.mockResolvedValue(1);
+        mockPrisma.job.findMany.mockResolvedValue([
+          { scheduledStart: '2026-10-15T12:00:00.000Z', scheduledEnd: '2026-10-15T14:00:00.000Z' },
+        ]);
+
+        const result = await (bookingResolvers.Query as any).bookingSlots({}, { date: '2026-10-15' });
+
+        expect(result).toEqual([
+          { time: '08:00', available: true },
+          { time: '10:00', available: true },
+          { time: '12:00', available: false },
+          { time: '14:00', available: true },
+        ]);
+      });
     });
   });
 
   describe('Mutation', () => {
     describe('createBooking', () => {
-      it('should create a scheduled job booking with a 2-hour duration window', async () => {
+      it('should auto-approve a scheduled job booking for repeat customers', async () => {
         const date = '2026-10-20';
         const time = '10:00';
         const expectedStart = new Date(`${date}T${time}:00Z`);
@@ -60,6 +83,7 @@ describe('bookingResolvers', () => {
           scheduledEnd: expectedEnd,
         };
 
+        mockPrisma.job.count.mockResolvedValue(1);
         mockPrisma.job.create.mockResolvedValue(mockJob);
 
         const args = {
@@ -73,7 +97,7 @@ describe('bookingResolvers', () => {
 
         const result = await (bookingResolvers.Mutation as any).createBooking({}, args);
 
-        expect(result).toEqual(mockJob);
+        expect(result).toEqual({ ...mockJob, autoApproved: true });
         expect(mockPrisma.job.create).toHaveBeenCalledTimes(1);
         expect(mockPrisma.job.create).toHaveBeenCalledWith({
           data: {
@@ -87,7 +111,7 @@ describe('bookingResolvers', () => {
         });
       });
 
-      it('should correctly calculate scheduledStart and scheduledEnd for afternoon slots', async () => {
+      it('should create a draft job pending confirmation for new customers', async () => {
         const date = '2026-11-05';
         const time = '14:00';
         const expectedStart = new Date('2026-11-05T14:00:00Z');
@@ -98,11 +122,13 @@ describe('bookingResolvers', () => {
           tenantId: 'tenant-uuid-2',
           customerId: 'cust-uuid-2',
           propertyId: 'prop-uuid-2',
-          status: 'scheduled',
+          status: 'draft',
           scheduledStart: expectedStart,
           scheduledEnd: expectedEnd,
         };
 
+        mockPrisma.job.count.mockResolvedValue(0);
+        mockPrisma.serviceContract.count.mockResolvedValue(0);
         mockPrisma.job.create.mockResolvedValue(mockJob);
 
         const args = {
@@ -115,13 +141,13 @@ describe('bookingResolvers', () => {
 
         const result = await (bookingResolvers.Mutation as any).createBooking({}, args);
 
-        expect(result).toEqual(mockJob);
+        expect(result).toEqual({ ...mockJob, autoApproved: false });
         expect(mockPrisma.job.create).toHaveBeenCalledWith({
           data: {
             tenantId: 'tenant-uuid-2',
             customerId: 'cust-uuid-2',
             propertyId: 'prop-uuid-2',
-            status: 'scheduled',
+            status: 'draft',
             scheduledStart: expectedStart,
             scheduledEnd: expectedEnd,
           },
