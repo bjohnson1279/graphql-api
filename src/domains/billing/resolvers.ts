@@ -1,49 +1,36 @@
 import { PrismaClient } from '../../shared/database';
-// Using any to skip type check for missing import if it's broken, or let's mock it
-const syncToErp = async (provider: string, resourceId: string, resourceType: string, payload: any) => { return { status: 'mock' } };
+import { PrismaQuoteRepository } from '../../infrastructure/billing/PrismaQuoteRepository';
+import { PrismaInvoiceRepository } from '../../infrastructure/billing/PrismaInvoiceRepository';
+import { PrismaPaymentRepository } from '../../infrastructure/billing/PrismaPaymentRepository';
+import { AcceptQuoteUseCase } from '../../application/billing/AcceptQuoteUseCase';
+import { RecordPaymentUseCase } from '../../application/billing/RecordPaymentUseCase';
+import { GetFinancialReportUseCase } from '../../application/billing/GetFinancialReportUseCase';
 
 const prisma = new PrismaClient();
+const quoteRepo = new PrismaQuoteRepository(prisma);
+const invoiceRepo = new PrismaInvoiceRepository(prisma);
+const paymentRepo = new PrismaPaymentRepository(prisma);
+
+const acceptQuoteUseCase = new AcceptQuoteUseCase(quoteRepo, prisma);
+const recordPaymentUseCase = new RecordPaymentUseCase(invoiceRepo, paymentRepo);
+const getFinancialReportUseCase = new GetFinancialReportUseCase(prisma);
+
+// ERP sync mock fallback
+const syncToErp = async (provider: string, resourceId: string, resourceType: string, payload: any) => {
+  return { status: 'mock' };
+};
 
 export const financeResolvers = {
   Query: {
-    financialReport: async () => {
-      const contracts = await prisma.serviceContract.findMany({
-        where: { status: 'active' }
-      });
-      
-      let mrr = 0;
-      contracts.forEach(c => {
-        const amt = Number(c.recurringAmount || 0);
-        switch(c.cadence) {
-          case 'MONTHLY': mrr += amt; break;
-          case 'QUARTERLY': mrr += (amt / 3); break;
-          case 'SEMI_ANNUALLY': mrr += (amt / 6); break;
-          case 'ANNUALLY': mrr += (amt / 12); break;
-          case 'BI_MONTHLY': mrr += (amt / 2); break;
-        }
-      });
-
-      const commissions = await prisma.commission.findMany();
-      const totalCommissions = commissions.reduce((sum, c) => sum + Number(c.amount), 0);
-
-      const invoices = await prisma.invoice.findMany({
-        include: { job: { include: { customer: true } } }
-      });
-      const outstandingInvoices = invoices.filter(i => i.status === 'unpaid' || i.status === 'UNPAID');
-
-      return {
-        mrr,
-        arr: mrr * 12,
-        totalCommissions,
-        activeContractsCount: contracts.length,
-        outstandingInvoices: invoices.length > 0 ? outstandingInvoices : [
-          { id: 'mock-1', totalAmount: 150.0, status: 'unpaid', job: { customer: { name: 'Residential Client (John Doe)' } }, createdAt: new Date() },
-          { id: 'mock-2', totalAmount: 500.0, status: 'unpaid', job: { customer: { name: 'Commercial Client (Big Corp)' } }, createdAt: new Date() }
-        ]
-      };
+    financialReport: async (_: any, __: any, context: any) => {
+      const tenantId = context?.user?.tenantId;
+      return await getFinancialReportUseCase.execute(tenantId);
     },
-    invoices: async () => {
+    invoices: async (_: any, { customerId }: any) => {
+      const where: any = {};
+      if (customerId) where.job = { customerId };
       return await prisma.invoice.findMany({
+        where,
         include: {
           job: {
             include: { customer: true }
@@ -52,8 +39,11 @@ export const financeResolvers = {
         orderBy: { createdAt: 'desc' }
       });
     },
-    quotes: async () => {
+    quotes: async (_: any, { customerId }: any) => {
+      const where: any = {};
+      if (customerId) where.customerId = customerId;
       return await prisma.quote.findMany({
+        where,
         include: { customer: true, property: true },
         orderBy: { createdAt: 'desc' }
       });
@@ -95,30 +85,28 @@ export const financeResolvers = {
         }
       });
     },
-    acceptQuote: async (_: any, { id }: any) => {
-      return await prisma.quote.update({
-        where: { id },
-        data: { status: 'accepted' }
+    acceptQuote: async (_: any, { id }: any, context: any) => {
+      const tenantId = context?.user?.tenantId || '';
+      const result = await acceptQuoteUseCase.execute({ quoteId: id, tenantId });
+      // Return quote entity matching GraphQL Quote type
+      return await prisma.quote.findUnique({
+        where: { id: result.quote.id },
+        include: { customer: true, property: true }
       });
     },
-    recordPayment: async (_: any, { invoiceId, customerId, amount, method }: any) => {
-      const payment = await prisma.payment.create({
-        data: {
-          invoiceId,
-          customerId,
-          amount,
-          method,
-          status: 'completed',
-          externalTransactionId: `mock-txn-${Date.now()}`
-        }
+    recordPayment: async (_: any, { invoiceId, customerId, amount, method }: any, context: any) => {
+      const tenantId = context?.user?.tenantId || '';
+      const paymentDto = await recordPaymentUseCase.execute({
+        tenantId,
+        customerId,
+        amount: parseFloat(amount),
+        method,
+        invoiceId
       });
-      if (invoiceId) {
-        await prisma.invoice.update({
-          where: { id: invoiceId },
-          data: { status: 'paid' }
-        });
-      }
-      return payment;
+      return await prisma.payment.findUnique({
+        where: { id: paymentDto.id },
+        include: { invoice: true, customer: true }
+      });
     },
     triggerErpSync: async (_: any, { provider, resourceId, resourceType, payload }: any) => {
       const log = await syncToErp(provider, resourceId, resourceType, payload);

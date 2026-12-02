@@ -1,8 +1,12 @@
 import { SessionActor } from '../../shared/auth/session';
 import { Request, Response } from 'express';
 import { PrismaClient } from '../../shared/database';
+import { PrismaCustomerRepository } from '../../infrastructure/crm/PrismaCustomerRepository';
+import { GetCustomerProfileUseCase } from '../../application/crm/GetCustomerProfileUseCase';
 
 const prisma = new PrismaClient();
+const customerRepository = new PrismaCustomerRepository(prisma);
+const getCustomerProfileUseCase = new GetCustomerProfileUseCase(customerRepository);
 
 export const getCustomers = async (req: Request, res: Response) => {
   try {
