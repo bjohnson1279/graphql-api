@@ -9,6 +9,7 @@ jest.mock('../src/shared/scheduler', () => ({
 }));
 
 const mPrismaClient: any = {
+  notificationPreference: { findUnique: jest.fn().mockResolvedValue(null) },
   notificationQueue: {
     findMany: jest.fn(),
     findFirst: jest.fn(),
@@ -119,11 +120,14 @@ describe('Crons, HealthScore, Routing, and PestRisk Services (GraphQL)', () => {
       { id: 'n-2', channel: 'VOICE', contactTarget: '+15552222', messageContent: 'Call' },
       { id: 'n-3', channel: 'EMAIL', contactTarget: 'fail@example.com', messageContent: 'Body' },
     ]);
+    // Robocalls need an explicit opt-in (voice_enabled defaults to false).
+    mPrismaClient.notificationPreference.findUnique.mockResolvedValue({ smsEnabled: true, emailEnabled: true, voiceEnabled: true });
     mockSendSMS.mockResolvedValueOnce({ ok: true });
     mockSendRobocall.mockResolvedValueOnce({ ok: true });
     mockSendEmail.mockRejectedValueOnce(new Error('SMTP down'));
 
     await scheduledTasks[0].fn();
+    mPrismaClient.notificationPreference.findUnique.mockResolvedValue(null);
 
     expect(mockSendSMS).toHaveBeenCalledWith('+15551111', 'Hi');
     expect(mockSendRobocall).toHaveBeenCalledWith('+15552222', 'Call');
@@ -132,6 +136,24 @@ describe('Crons, HealthScore, Routing, and PestRisk Services (GraphQL)', () => {
         where: { id: 'n-3' },
         data: expect.objectContaining({ status: 'failed', errorLog: 'SMTP down' }),
       })
+    );
+  });
+
+  it('NotificationCron skips channels the customer opted out of', async () => {
+    startNotificationCron();
+    mPrismaClient.notificationQueue.findMany.mockResolvedValueOnce([
+      { id: 'n-4', customerId: 'c-1', channel: 'SMS', contactTarget: '+15551111', messageContent: 'Hi' },
+      { id: 'n-5', customerId: 'c-1', channel: 'EMAIL', contactTarget: 'a@example.com', messageContent: 'Body' },
+    ]);
+    mPrismaClient.notificationPreference.findUnique.mockResolvedValue({ smsEnabled: false, emailEnabled: false, voiceEnabled: false });
+
+    await scheduledTasks[0].fn();
+    mPrismaClient.notificationPreference.findUnique.mockResolvedValue(null);
+
+    expect(mockSendSMS).not.toHaveBeenCalled();
+    expect(mockSendEmail).not.toHaveBeenCalled();
+    expect(mPrismaClient.notificationQueue.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'n-4' }, data: expect.objectContaining({ status: 'skipped', errorLog: 'Opted out' }) })
     );
   });
 
