@@ -42,6 +42,7 @@ import profitabilityRoutes from './domains/crm/profitabilityRoutes';
 import commercialRoutes from './domains/crm/commercialRoutes';
 import catalogRoutes from './domains/crm/catalogRoutes';
 import playbookRoutes from './domains/crm/playbookRoutes';
+import safetyRoutes from './domains/crm/safetyRoutes';
 import financeRoutes from './domains/billing/financeRoutes';
 import webhookRoutes from './domains/billing/webhookRoutes';
 import { startAutoChargeCron } from './domains/billing/autoCharge';
@@ -76,7 +77,7 @@ export const startServer = async (options: { listen?: boolean } = { listen: true
   await server.start();
 
   app.use(cors({exposedHeaders:['X-Page-Limit','X-Has-More','X-Next-Cursor']}));
-  app.use(['/api/v1/catalog','/graphql'], express.json({ limit: '3000kb' }));
+  app.use(['/api/v1/catalog','/api/v1/safety','/graphql'], express.json({ limit: '3000kb' }));
   app.use(express.json({ limit: '1500kb' }));
   app.use(express.urlencoded({ extended: true }));
   
@@ -120,6 +121,7 @@ export const startServer = async (options: { listen?: boolean } = { listen: true
   app.use('/api/v1/commercial', commercialRoutes);
   app.use('/api/v1/catalog', catalogRoutes);
   app.use('/api/v1/playbooks', playbookRoutes);
+  app.use('/api/v1/safety', safetyRoutes);
   app.use('/api/finance', financeRoutes);
   app.use('/api/v1/finance', financeRoutes);
   app.use('/api/hr', hrRoutes);
