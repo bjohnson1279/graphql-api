@@ -29,6 +29,7 @@ import { startFollowUpCron } from './domains/sales/FollowUpCron';
 import { startInventoryCron } from './domains/dispatch/InventoryCron';
 
 import twilioRoutes from './domains/comms/twilioRoutes';
+import unsubscribeRoutes from './domains/comms/unsubscribeRoutes';
 import canvassRoutes from './domains/sales/canvassRoutes';
 import agreementRoutes from './domains/sales/agreementRoutes';
 import contractRoutes from './domains/crm/contractRoutes';
@@ -88,6 +89,7 @@ export const startServer = async (options: { listen?: boolean } = { listen: true
       req.path === '/api/v1/health' ||
       req.path.startsWith('/api/twilio') ||
       req.path.startsWith('/api/webhooks/twilio') ||
+      req.path.replace(/\/$/, '') === '/api/v1/public/unsubscribe' ||
       req.path.startsWith('/api/webhooks/stripe') ||
       req.path.startsWith('/api/v1/webhooks/stripe')
     ) return next();
@@ -130,6 +132,7 @@ export const startServer = async (options: { listen?: boolean } = { listen: true
   app.use('/api/v1/technicians', technicianRoutes);
   app.use('/api/twilio', twilioRoutes);
   app.use('/api/webhooks/twilio', twilioRoutes);
+  app.use('/api/v1/public/unsubscribe', unsubscribeRoutes);
   app.use('/api/webhooks', webhookRoutes);
   app.use('/api/v1/webhooks', webhookRoutes);
   app.use('/api/agreements', agreementRoutes);
