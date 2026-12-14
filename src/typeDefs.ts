@@ -758,4 +758,24 @@ extend type Mutation {
   playbookCommand(action: String!, input: CallbackJSON!): CallbackJSON!
 }
 
+extend type Query {
+  "Feature #27: safety checklist templates (staff may set include_inactive)."
+  safetyChecklists(include_inactive: Boolean): CallbackJSON!
+  "What a job needs before it can start, for the catalog products the technician will apply."
+  safetyRequirements(job_id: UUID!, product_ids: [UUID!]): CallbackJSON!
+  "Safety log audit export (staff)."
+  safetyLogs(from: String, to: String, job_id: UUID, technician_id: UUID, limit: Int, offset: Int): CallbackJSON!
+  "One safety log with its PPE photo."
+  safetyLog(id: UUID!): CallbackJSON!
+  "Safety compliance dashboard numbers (staff)."
+  safetySummary(from: String, to: String): CallbackJSON!
+}
+
+extend type Mutation {
+  "Create (no id) or update (with id) a safety checklist template. Managers only."
+  saveSafetyChecklist(input: CallbackJSON!): CallbackJSON!
+  "Record the pre-job safety log: product_ids, responses, ppe_photo_data_url, notes."
+  submitSafetyLog(job_id: UUID!, input: CallbackJSON!): CallbackJSON!
+}
+
 `;
