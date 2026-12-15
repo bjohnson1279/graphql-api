@@ -43,6 +43,7 @@ import commercialRoutes from './domains/crm/commercialRoutes';
 import catalogRoutes from './domains/crm/catalogRoutes';
 import playbookRoutes from './domains/crm/playbookRoutes';
 import safetyRoutes from './domains/crm/safetyRoutes';
+import visitCalendarRoutes from './domains/crm/visitCalendarRoutes';
 import financeRoutes from './domains/billing/financeRoutes';
 import webhookRoutes from './domains/billing/webhookRoutes';
 import { startAutoChargeCron } from './domains/billing/autoCharge';
@@ -122,6 +123,7 @@ export const startServer = async (options: { listen?: boolean } = { listen: true
   app.use('/api/v1/catalog', catalogRoutes);
   app.use('/api/v1/playbooks', playbookRoutes);
   app.use('/api/v1/safety', safetyRoutes);
+  app.use('/api/v1/visit-calendar', visitCalendarRoutes);
   app.use('/api/finance', financeRoutes);
   app.use('/api/v1/finance', financeRoutes);
   app.use('/api/hr', hrRoutes);
