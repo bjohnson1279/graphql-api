@@ -157,30 +157,14 @@ describe('Crons, HealthScore, Routing, and PestRisk Services (GraphQL)', () => {
     );
   });
 
-  it('PreVisitNotificationCron creates SMS and EMAIL reminders for upcoming 48h jobs', async () => {
+  it('PreVisitNotificationCron runs the shared queue_visit_reminders() sweep every 15 minutes', async () => {
     startPreVisitNotificationCron();
-    const start = new Date(Date.now() + 48.2 * 60 * 60 * 1000);
-    mPrismaClient.job.findMany.mockResolvedValueOnce([
-      {
-        id: 'j-1',
-        tenantId: 't-1',
-        customerId: 'c-1',
-        scheduledStart: start,
-        customer: { phones: [{ phoneNumber: '+15559999' }], emails: [] },
-      },
-      {
-        id: 'j-2',
-        tenantId: 't-1',
-        customerId: 'c-2',
-        scheduledStart: start,
-        customer: { phones: [], emails: [{ emailAddress: 'c2@example.com' }] },
-      },
-    ]);
-    mPrismaClient.notificationQueue.findFirst.mockResolvedValue(null);
-    mPrismaClient.notificationQueue.create.mockResolvedValue({});
-
+    expect(scheduledTasks[0].expr).toBe('*/15 * * * *');
+    mPrismaClient.$queryRaw.mockResolvedValueOnce([{ result: { reminder_48h: 1, reminder_same_day: 0, completed_notice: 0 } }]);
     await scheduledTasks[0].fn();
-    expect(mPrismaClient.notificationQueue.create).toHaveBeenCalledTimes(2);
+    const [strings] = mPrismaClient.$queryRaw.mock.calls[mPrismaClient.$queryRaw.mock.calls.length - 1];
+    expect(strings.join('?')).toContain('queue_visit_reminders()');
+    expect(mPrismaClient.notificationQueue.create).not.toHaveBeenCalled();
   });
 
   it('JobGenerationCron creates scheduled jobs for active contracts within 30-day horizon', async () => {

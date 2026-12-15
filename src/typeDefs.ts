@@ -778,4 +778,16 @@ extend type Mutation {
   submitSafetyLog(job_id: UUID!, input: CallbackJSON!): CallbackJSON!
 }
 
+extend type Query {
+  "Feature #24: visits that active recurring contracts will produce but nobody has booked yet. Range of at most 62 days."
+  projectedVisits(from: String!, through: String!, customer_id: UUID): CallbackJSON!
+  "Feature #24: the tenant's visit reminder switches and last-7-day counts (managers)."
+  visitReminderSettings: CallbackJSON!
+}
+
+extend type Mutation {
+  "Feature #24: switch reminder_48h, reminder_same_day and completed_notice on or off (managers)."
+  saveVisitReminderSettings(input: CallbackJSON!): CallbackJSON!
+}
+
 `;
