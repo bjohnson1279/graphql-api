@@ -21,8 +21,10 @@ export const inventoryResolvers = {
         include: { item: true }
       });
     },
-    chemicalLogs: async (_: any, { jobId, technicianId }: { jobId?: string; technicianId?: string }) => {
+    chemicalLogs: async (_: any, { jobId, technicianId }: { jobId?: string; technicianId?: string }, context?: any) => {
       const where: any = {};
+      // Logs carry no tenant_id of their own: they belong to the tenant of their job.
+      if (context?.tenantId) where.job = { tenantId: context.tenantId };
       if (jobId) where.jobId = jobId;
       if (technicianId) where.technicianId = technicianId;
       return prisma.chemicalApplicationLog.findMany({
