@@ -7,6 +7,7 @@ extend type Query {
  commercialSettings: JSON!
  commercialAccounts(state: String, q: String, limit: Int, offset: Int): JSON!
  commercialAccount(id: UUID!): JSON!
+ commercialBillingStatement(id: UUID!): JSON!
  commercialSites(id: UUID!, state: String, limit: Int, offset: Int): JSON!
  commercialSite(id: UUID!, site_id: UUID!): JSON!
  commercialContacts(id: UUID!, site_id: UUID, state: String, review: Boolean, limit: Int, offset: Int): JSON!
@@ -15,20 +16,20 @@ extend type Query {
 }
 extend type Mutation { commercialCommand(action: String!, input: JSON!): JSON! }
 
-extend type Query { jobCosts(complete: Boolean, contract_id: UUID, property_id: UUID, from: Date, through: Date, limit: Int, offset: Int): JSON! jobCost(id: UUID!): JSON! profitabilitySettings: JSON! }
+extend type Query { jobCosts(complete: Boolean, contract_id: UUID, property_id: UUID, from: Date, through: Date, limit: Int, offset: Int): JSON! jobCost(id: UUID!): JSON! profitabilitySettings: JSON! profitabilityContractPnl(id: UUID, from: Date, through: Date): JSON! }
 extend type Mutation { profitabilityCommand(action: String!, input: JSON!): JSON! }
 
-extend type Query { recurringExceptions(state: String, reason: String, contract_id: UUID, property_id: UUID, from: Date, through: Date, limit: Int, offset: Int): JSON! recurringException(id: UUID!): JSON! recurringSettings: JSON! }
+extend type Query { recurringExceptions(state: String, reason: String, contract_id: UUID, property_id: UUID, from: Date, through: Date, limit: Int, offset: Int): JSON! recurringException(id: UUID!): JSON! recurringSettings: JSON! recurringReconcileSummary: JSON! }
 extend type Mutation { recurringCommand(action: String!, input: JSON!): JSON! }
 
 
-extend type Query { catalogProducts(job_id: UUID, status: String, limit: Int, offset: Int): JSON! catalogProduct(id: UUID!, job_id: UUID): JSON! catalogDocument(id: UUID!, document_id: UUID!, job_id: UUID): JSON! catalogSettings: JSON! catalogOptions: JSON! }
+extend type Query { catalogProducts(job_id: UUID, status: String, limit: Int, offset: Int): JSON! catalogProduct(id: UUID!, job_id: UUID): JSON! catalogDocument(id: UUID!, document_id: UUID!, job_id: UUID): JSON! catalogSettings: JSON! catalogOptions: JSON! catalogServiceReports(job_id: UUID, status: String, limit: Int, offset: Int): JSON! }
 extend type Mutation { catalogCommand(action: String!, input: JSON!): JSON! }
 
-extend type Query { devices(property_id: UUID, job_id: UUID, lifecycle: String, limit: Int, offset: Int): JSON! device(id: UUID!, job_id: UUID): JSON! deviceLookup(label: String!, job_id: UUID): JSON! deviceSettings: JSON! deviceOptions: JSON! }
+extend type Query { devices(property_id: UUID, job_id: UUID, lifecycle: String, limit: Int, offset: Int): JSON! device(id: UUID!, job_id: UUID): JSON! deviceLookup(label: String!, job_id: UUID): JSON! deviceScanQr(qr_code: String!, job_id: UUID): JSON! deviceReadings(id: UUID!, job_id: UUID, limit: Int, offset: Int): JSON! deviceSettings: JSON! deviceOptions: JSON! }
 extend type Mutation { deviceCommand(action: String!, input: JSON!): JSON! }
 
-extend type Query { inspections(job_id: UUID, state: String, limit: Int, offset: Int): JSON! inspection(id: UUID!): JSON! inspectionSettings: JSON! inspectionOptions: JSON! inspectionAttachment(id: UUID!, attachment_id: UUID!): JSON! }
+extend type Query { inspections(job_id: UUID, state: String, limit: Int, offset: Int): JSON! inspection(id: UUID!): JSON! inspectionSettings: JSON! inspectionOptions: JSON! inspectionAttachment(id: UUID!, attachment_id: UUID!): JSON! inspectionProposals(id: UUID!): JSON! }
 extend type Mutation { inspectionCommand(action: String!, input: JSON!): JSON! }
 
 enum Role { 
@@ -752,10 +753,36 @@ extend type Query {
   profitabilityRollup: CallbackJSON!
   commercialAccountSummary(id: UUID!): CallbackJSON!
   catalogComplianceSummary: CallbackJSON!
+  safetyChecklists(chemical_classification: String, include_inactive: Boolean): JSON!
+  jobSafetyLogs(job_id: UUID, passed: Boolean, limit: Int): JSON!
+  jobSafetyGate(job_id: UUID!, chemical_classification: String): JSON!
+  safetyComplianceDashboard: JSON!
+  inventoryBarcodeLookup(barcode: String!): JSON!
+  inventoryScanHistory(job_id: UUID, limit: Int): JSON!
+  pricingRules(include_inactive: Boolean): JSON!
+  pricingMarginAnalytics: JSON!
+  fleetVehicles(status: String): JSON!
+  fleetMaintenanceLogs(vehicle_id: UUID): JSON!
+  fleetDashboard: JSON!
+  triageArticles: JSON!
+  triageSessions: JSON!
+  voipDialerConfig: JSON!
+  voipCalls(customer_id: UUID): JSON!
+  offlineMapPacks: JSON!
+  offlineRouteBundle(technician_id: UUID, route_date: Date): JSON!
 }
 
 extend type Mutation {
   playbookCommand(action: String!, input: CallbackJSON!): CallbackJSON!
+  safetyCommand(action: String!, input: JSON!): JSON!
+  inventoryScanCommand(action: String!, input: JSON!): JSON!
+  pricingCommand(action: String!, input: JSON!): JSON!
+  fleetCommand(action: String!, input: JSON!): JSON!
+  triageCommand(action: String!, input: JSON!): JSON!
+  voipCommand(action: String!, input: JSON!): JSON!
+  offlineSyncCommand(action: String!, input: JSON!): JSON!
+  rescheduleBooking(jobId: UUID!, date: String!, time: String!): JSON!
+  cancelBooking(jobId: UUID!): JSON!
 }
 
 `;

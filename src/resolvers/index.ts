@@ -18,6 +18,10 @@ import { recurringResolvers } from '../domains/crm/recurringResolvers';
 import { deviceResolvers } from '../domains/crm/deviceResolvers';
 import { catalogResolvers } from '../domains/crm/catalogResolvers';
 import { playbookResolvers } from '../domains/crm/playbookResolvers';
+import { safetyResolvers } from '../domains/crm/safetyResolvers';
+import { inventoryScanResolvers } from '../domains/crm/inventoryScanResolvers';
+import { pricingResolvers } from '../domains/crm/pricingResolvers';
+import { phase9Resolvers } from '../domains/crm/phase9Resolvers';
 import { contractResolvers } from '../domains/crm/contractResolvers';
 import { surveyResolvers } from '../domains/crm/surveyResolvers';
 
@@ -40,6 +44,10 @@ export const resolvers = {
     ...commercialResolvers.Query,
     ...catalogResolvers.Query,
     ...playbookResolvers.Query,
+    ...safetyResolvers.Query,
+    ...inventoryScanResolvers.Query,
+    ...pricingResolvers.Query,
+    ...phase9Resolvers.Query,
     ...bookingResolvers.Query,
     ...jobResolvers.Query,
     ...contractResolvers.Query,
@@ -66,6 +74,10 @@ export const resolvers = {
     ...commercialResolvers.Mutation,
     ...catalogResolvers.Mutation,
     ...playbookResolvers.Mutation,
+    ...safetyResolvers.Mutation,
+    ...inventoryScanResolvers.Mutation,
+    ...pricingResolvers.Mutation,
+    ...phase9Resolvers.Mutation,
     ...bookingResolvers.Mutation,
     ...jobResolvers.Mutation,
     ...canvassResolvers.Mutation,
@@ -93,7 +105,7 @@ export const resolvers = {
 // HTTP authentication establishes a current actor; root-field authorization also
 // applies to aliases, batched selections, and multipart upload mutations.
 for (const root of ['Query', 'Mutation'] as const) {
-  const canonical = new Set([callbackResolvers, inspectionResolvers, deviceResolvers, recurringResolvers, profitabilityResolvers, commercialResolvers, catalogResolvers, playbookResolvers, jobResolvers].flatMap(domain => Object.keys((domain as any)[root] || {})));
+  const canonical = new Set([callbackResolvers, inspectionResolvers, deviceResolvers, recurringResolvers, profitabilityResolvers, commercialResolvers, catalogResolvers, playbookResolvers, safetyResolvers, inventoryScanResolvers, pricingResolvers, phase9Resolvers, jobResolvers].flatMap(domain => Object.keys((domain as any)[root] || {})));
   const manager = new Set([hrResolvers, financeResolvers, inventoryResolvers, marketingResolvers, commissionResolvers].flatMap(domain => Object.keys((domain as any)[root] || {})));
   const fields = resolvers[root] as Record<string, any>;
   for (const [name, resolve] of Object.entries(fields)) {

@@ -5,6 +5,8 @@ import { eventBus } from './eventBus';
 
 const prisma = new PrismaClient();
 
+const STOP_KEYWORDS = new Set(['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT']);
+
 export class TwilioWebhookController {
   
   static async handleInboundSms(req: Request, res: Response) {
@@ -21,6 +23,9 @@ export class TwilioWebhookController {
         }
       });
 
+      const isStop = STOP_KEYWORDS.has(String(Body || '').trim().toUpperCase());
+      const twiml = new twilio.twiml.MessagingResponse();
+
       if (customerPhone && customerPhone.customer.user) {
         // Log the inbound SMS to contact_logs
         const log = await prisma.contactLog.create({
@@ -32,13 +37,21 @@ export class TwilioWebhookController {
             summary: `Received SMS: ${Body}`
           }
         });
+
+        if (isStop && (prisma as any).notificationPreference?.upsert) {
+          await (prisma as any).notificationPreference.upsert({
+            where: { customerId: customerPhone.customerId },
+            update: { smsEnabled: false, optOutTimestamp: new Date() },
+            create: { customerId: customerPhone.customerId, smsEnabled: false, optOutTimestamp: new Date() }
+          });
+          twiml.message('You have been unsubscribed from SMS notifications.');
+        }
+
         eventBus.broadcast('sms_received', log, (req as any).user.tenantId);
       } else {
         eventBus.broadcast('sms_received', { From, Body, To }, (req as any).user.tenantId);
       }
 
-      // Respond with empty TwiML
-      const twiml = new twilio.twiml.MessagingResponse();
       res.type('text/xml').send(twiml.toString());
     } catch (error) {
       console.error('Error handling inbound SMS:', error);

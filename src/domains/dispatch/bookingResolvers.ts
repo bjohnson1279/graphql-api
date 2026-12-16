@@ -74,5 +74,48 @@ export const bookingResolvers = {
       });
       return { ...job, autoApproved: isRepeatCustomer };
     },
+    rescheduleBooking: async (_: any, { jobId, date, time }: { jobId: string; date: string; time: string }) => {
+      const blackouts = new Set(String(process.env.BOOKING_BLACKOUT_DATES ?? '').split(',').map((d) => d.trim()).filter(Boolean));
+      if (blackouts.has(date)) throw new Error('Requested date is a blackout date');
+
+      const existing = await prisma.job.findUnique({ where: { id: jobId } });
+      if (!existing) throw new Error('Booking not found');
+      if (['completed', 'invoiced', 'cancelled'].includes(existing.status ?? '')) {
+        throw new Error(`Cannot reschedule a ${existing.status} booking`);
+      }
+
+      const minNoticeHours = Number(process.env.BOOKING_MIN_NOTICE_HOURS ?? '24');
+      const minNoticeMs = (Number.isFinite(minNoticeHours) && minNoticeHours >= 0 ? minNoticeHours : 24) * 60 * 60 * 1000;
+      if (existing.scheduledStart && existing.scheduledStart.getTime() - Date.now() < minNoticeMs) {
+        throw new Error('Minimum notice period required to reschedule booking');
+      }
+
+      const startDt = new Date(`${date}T${time}:00Z`);
+      const endDt = new Date(startDt.getTime() + 2 * 60 * 60 * 1000);
+      const updated = await prisma.job.update({
+        where: { id: jobId },
+        data: { scheduledStart: startDt, scheduledEnd: endDt },
+      });
+      return { ...updated, rescheduled: true };
+    },
+    cancelBooking: async (_: any, { jobId }: { jobId: string }) => {
+      const existing = await prisma.job.findUnique({ where: { id: jobId } });
+      if (!existing) throw new Error('Booking not found');
+      if (['completed', 'invoiced', 'cancelled'].includes(existing.status ?? '')) {
+        throw new Error(`Cannot cancel a ${existing.status} booking`);
+      }
+
+      const minNoticeHours = Number(process.env.BOOKING_MIN_NOTICE_HOURS ?? '24');
+      const minNoticeMs = (Number.isFinite(minNoticeHours) && minNoticeHours >= 0 ? minNoticeHours : 24) * 60 * 60 * 1000;
+      if (existing.scheduledStart && existing.scheduledStart.getTime() - Date.now() < minNoticeMs) {
+        throw new Error('Minimum notice period required to cancel booking');
+      }
+
+      const updated = await prisma.job.update({
+        where: { id: jobId },
+        data: { status: 'cancelled' },
+      });
+      return { ...updated, cancelled: true };
+    },
   },
 };
