@@ -1,11 +1,13 @@
 import { GraphQLError } from 'graphql';
 import { callbackActor, CallbackError, safetyCommand } from './safetyService';
 
-async function run(ctx: { authorization?: string }, action: string, input: Record<string, unknown>) {
+type Ctx = { authorization?: string };
+
+async function run(ctx: Ctx, action: string, input: Record<string, unknown>) {
   try {
     return await safetyCommand(callbackActor(ctx?.authorization), action, input);
   } catch (error) {
-    const e = error instanceof CallbackError ? error : new CallbackError(500, 'Safety checklist request failed');
+    const e = error instanceof CallbackError ? error : new CallbackError(500, 'Safety request failed');
     throw new GraphQLError(e.message, {
       extensions: {
         status: e.status,
@@ -15,19 +17,19 @@ async function run(ctx: { authorization?: string }, action: string, input: Recor
   }
 }
 
+// Feature #27: OSHA/EPA safety checklists. Policy lives in PostgreSQL safety_api.
 export const safetyResolvers = {
   Query: {
-    safetyChecklists: (_: unknown, args: Record<string, unknown>, ctx: { authorization?: string }) => run(ctx, 'list_checklists', args),
-    jobSafetyLogs: (_: unknown, args: Record<string, unknown>, ctx: { authorization?: string }) => run(ctx, 'list_logs', args),
-    jobSafetyGate: (_: unknown, args: Record<string, unknown>, ctx: { authorization?: string }) => run(ctx, 'job_gate', args),
-    safetyComplianceDashboard: (_: unknown, args: Record<string, unknown>, ctx: { authorization?: string }) => run(ctx, 'compliance_dashboard', args),
+    safetyChecklists: (_: unknown, args: Record<string, unknown>, ctx: Ctx) => run(ctx, 'checklists', args),
+    safetyRequirements: (_: unknown, args: Record<string, unknown>, ctx: Ctx) => run(ctx, 'requirements', args),
+    safetyLogs: (_: unknown, args: Record<string, unknown>, ctx: Ctx) => run(ctx, 'logs', args),
+    safetyLog: (_: unknown, args: Record<string, unknown>, ctx: Ctx) => run(ctx, 'log', args),
+    safetySummary: (_: unknown, args: Record<string, unknown>, ctx: Ctx) => run(ctx, 'summary', args),
   },
   Mutation: {
-    safetyCommand: (_: unknown, { action, input }: { action: string; input: Record<string, unknown> }, ctx: { authorization?: string }) => {
-      if (!['create_checklist', 'retire_checklist', 'submit_log', 'verify'].includes(action)) {
-        throw new GraphQLError('Unknown safety action');
-      }
-      return run(ctx, action, input);
-    },
+    saveSafetyChecklist: (_: unknown, { input }: { input: Record<string, unknown> }, ctx: Ctx) =>
+      run(ctx, 'save_checklist', input || {}),
+    submitSafetyLog: (_: unknown, { job_id, input }: { job_id: string; input: Record<string, unknown> }, ctx: Ctx) =>
+      run(ctx, 'submit', { ...(input || {}), job_id }),
   },
 };

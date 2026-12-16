@@ -3,6 +3,7 @@ import { bookingResolvers } from '../domains/dispatch/bookingResolvers';
 import { surveyResolvers } from '../domains/crm/surveyResolvers';
 import { inventoryResolvers } from '../domains/dispatch/inventoryResolvers';
 import { marketingResolvers } from '../domains/sales/marketingResolvers';
+import { scheduleFollowup } from '../domains/sales/followupController';
 
 const tenantContext = (req: Request) => ({
   tenantId: (req as any).user?.tenantId,
@@ -122,7 +123,7 @@ inventoryRestRoutes.get('/chemical-logs', async (req: Request, res: Response) =>
       await inventoryResolvers.Query.chemicalLogs(null, {
         jobId: req.query.jobId ? String(req.query.jobId) : undefined,
         technicianId: req.query.technicianId ? String(req.query.technicianId) : undefined,
-      })
+      }, tenantContext(req))
     );
   } catch (err: any) {
     res.status(500).json({ error: err?.message || 'Failed to list chemical logs' });
@@ -173,3 +174,4 @@ marketingRestRoutes.post('/campaigns', async (req: Request, res: Response) => {
     res.status(500).json({ error: err?.message || 'Failed to create campaign' });
   }
 });
+marketingRestRoutes.post('/followups', scheduleFollowup);

@@ -9,6 +9,7 @@ jest.mock('../src/shared/scheduler', () => ({
 }));
 
 const mPrismaClient: any = {
+  notificationPreference: { findUnique: jest.fn().mockResolvedValue(null) },
   notificationQueue: {
     findMany: jest.fn(),
     findFirst: jest.fn(),
@@ -119,11 +120,14 @@ describe('Crons, HealthScore, Routing, and PestRisk Services (GraphQL)', () => {
       { id: 'n-2', channel: 'VOICE', contactTarget: '+15552222', messageContent: 'Call' },
       { id: 'n-3', channel: 'EMAIL', contactTarget: 'fail@example.com', messageContent: 'Body' },
     ]);
+    // Robocalls need an explicit opt-in (voice_enabled defaults to false).
+    mPrismaClient.notificationPreference.findUnique.mockResolvedValue({ smsEnabled: true, emailEnabled: true, voiceEnabled: true });
     mockSendSMS.mockResolvedValueOnce({ ok: true });
     mockSendRobocall.mockResolvedValueOnce({ ok: true });
     mockSendEmail.mockRejectedValueOnce(new Error('SMTP down'));
 
     await scheduledTasks[0].fn();
+    mPrismaClient.notificationPreference.findUnique.mockResolvedValue(null);
 
     expect(mockSendSMS).toHaveBeenCalledWith('+15551111', 'Hi');
     expect(mockSendRobocall).toHaveBeenCalledWith('+15552222', 'Call');
@@ -135,30 +139,32 @@ describe('Crons, HealthScore, Routing, and PestRisk Services (GraphQL)', () => {
     );
   });
 
-  it('PreVisitNotificationCron creates SMS and EMAIL reminders for upcoming 48h jobs', async () => {
-    startPreVisitNotificationCron();
-    const start = new Date(Date.now() + 48.2 * 60 * 60 * 1000);
-    mPrismaClient.job.findMany.mockResolvedValueOnce([
-      {
-        id: 'j-1',
-        tenantId: 't-1',
-        customerId: 'c-1',
-        scheduledStart: start,
-        customer: { phones: [{ phoneNumber: '+15559999' }], emails: [] },
-      },
-      {
-        id: 'j-2',
-        tenantId: 't-1',
-        customerId: 'c-2',
-        scheduledStart: start,
-        customer: { phones: [], emails: [{ emailAddress: 'c2@example.com' }] },
-      },
+  it('NotificationCron skips channels the customer opted out of', async () => {
+    startNotificationCron();
+    mPrismaClient.notificationQueue.findMany.mockResolvedValueOnce([
+      { id: 'n-4', customerId: 'c-1', channel: 'SMS', contactTarget: '+15551111', messageContent: 'Hi' },
+      { id: 'n-5', customerId: 'c-1', channel: 'EMAIL', contactTarget: 'a@example.com', messageContent: 'Body' },
     ]);
-    mPrismaClient.notificationQueue.findFirst.mockResolvedValue(null);
-    mPrismaClient.notificationQueue.create.mockResolvedValue({});
+    mPrismaClient.notificationPreference.findUnique.mockResolvedValue({ smsEnabled: false, emailEnabled: false, voiceEnabled: false });
 
     await scheduledTasks[0].fn();
-    expect(mPrismaClient.notificationQueue.create).toHaveBeenCalledTimes(2);
+    mPrismaClient.notificationPreference.findUnique.mockResolvedValue(null);
+
+    expect(mockSendSMS).not.toHaveBeenCalled();
+    expect(mockSendEmail).not.toHaveBeenCalled();
+    expect(mPrismaClient.notificationQueue.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'n-4' }, data: expect.objectContaining({ status: 'skipped', errorLog: 'Opted out' }) })
+    );
+  });
+
+  it('PreVisitNotificationCron runs the shared queue_visit_reminders() sweep every 15 minutes', async () => {
+    startPreVisitNotificationCron();
+    expect(scheduledTasks[0].expr).toBe('*/15 * * * *');
+    mPrismaClient.$queryRaw.mockResolvedValueOnce([{ result: { reminder_48h: 1, reminder_same_day: 0, completed_notice: 0 } }]);
+    await scheduledTasks[0].fn();
+    const [strings] = mPrismaClient.$queryRaw.mock.calls[mPrismaClient.$queryRaw.mock.calls.length - 1];
+    expect(strings.join('?')).toContain('queue_visit_reminders()');
+    expect(mPrismaClient.notificationQueue.create).not.toHaveBeenCalled();
   });
 
   it('JobGenerationCron creates scheduled jobs for active contracts within 30-day horizon', async () => {

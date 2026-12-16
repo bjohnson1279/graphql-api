@@ -753,10 +753,6 @@ extend type Query {
   profitabilityRollup: CallbackJSON!
   commercialAccountSummary(id: UUID!): CallbackJSON!
   catalogComplianceSummary: CallbackJSON!
-  safetyChecklists(chemical_classification: String, include_inactive: Boolean): JSON!
-  jobSafetyLogs(job_id: UUID, passed: Boolean, limit: Int): JSON!
-  jobSafetyGate(job_id: UUID!, chemical_classification: String): JSON!
-  safetyComplianceDashboard: JSON!
   inventoryBarcodeLookup(barcode: String!): JSON!
   inventoryScanHistory(job_id: UUID, limit: Int): JSON!
   pricingRules(include_inactive: Boolean): JSON!
@@ -774,7 +770,6 @@ extend type Query {
 
 extend type Mutation {
   playbookCommand(action: String!, input: CallbackJSON!): CallbackJSON!
-  safetyCommand(action: String!, input: JSON!): JSON!
   inventoryScanCommand(action: String!, input: JSON!): JSON!
   pricingCommand(action: String!, input: JSON!): JSON!
   fleetCommand(action: String!, input: JSON!): JSON!
@@ -783,6 +778,38 @@ extend type Mutation {
   offlineSyncCommand(action: String!, input: JSON!): JSON!
   rescheduleBooking(jobId: UUID!, date: String!, time: String!): JSON!
   cancelBooking(jobId: UUID!): JSON!
+}
+
+extend type Query {
+  "Feature #27: safety checklist templates (staff may set include_inactive)."
+  safetyChecklists(include_inactive: Boolean): CallbackJSON!
+  "What a job needs before it can start, for the catalog products the technician will apply."
+  safetyRequirements(job_id: UUID!, product_ids: [UUID!]): CallbackJSON!
+  "Safety log audit export (staff)."
+  safetyLogs(from: String, to: String, job_id: UUID, technician_id: UUID, limit: Int, offset: Int): CallbackJSON!
+  "One safety log with its PPE photo."
+  safetyLog(id: UUID!): CallbackJSON!
+  "Safety compliance dashboard numbers (staff)."
+  safetySummary(from: String, to: String): CallbackJSON!
+}
+
+extend type Mutation {
+  "Create (no id) or update (with id) a safety checklist template. Managers only."
+  saveSafetyChecklist(input: CallbackJSON!): CallbackJSON!
+  "Record the pre-job safety log: product_ids, responses, ppe_photo_data_url, notes."
+  submitSafetyLog(job_id: UUID!, input: CallbackJSON!): CallbackJSON!
+}
+
+extend type Query {
+  "Feature #24: visits that active recurring contracts will produce but nobody has booked yet. Range of at most 62 days."
+  projectedVisits(from: String!, through: String!, customer_id: UUID): CallbackJSON!
+  "Feature #24: the tenant's visit reminder switches and last-7-day counts (managers)."
+  visitReminderSettings: CallbackJSON!
+}
+
+extend type Mutation {
+  "Feature #24: switch reminder_48h, reminder_same_day and completed_notice on or off (managers)."
+  saveVisitReminderSettings(input: CallbackJSON!): CallbackJSON!
 }
 
 `;

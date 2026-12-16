@@ -81,15 +81,19 @@ export function startNotificationCron() {
               await notificationService.sendEmail(
                 notification.contactTarget,
                 'Servicing CRM Update',
-                notification.messageContent
+                notification.messageContent,
+                undefined,
+                { customerId: notification.customerId }
               );
             } else { skipped = true; }
           }
 
           if (skipped) {
             errorLog = 'Opted out';
+            success = true; // Mark success but note they opted out
+          } else {
+            success = true;
           }
-          success = true;
         } catch (err: any) {
           errorLog = err.message;
         }

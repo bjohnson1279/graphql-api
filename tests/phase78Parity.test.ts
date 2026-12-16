@@ -5,6 +5,7 @@ const mPrisma: any = {
   surveyResponse: { findFirst: jest.fn() },
   customerHealthScore: { findMany: jest.fn() },
   territory: { findMany: jest.fn() },
+  $queryRaw: jest.fn(),
   $transaction: jest.fn(),
 };
 
@@ -49,7 +50,7 @@ describe('GraphQL Phase 7-8 Parity Tests (#19, #20, #21, #25)', () => {
     mPrisma.customer.findUnique.mockResolvedValueOnce({ id: 'c1' });
     mPrisma.invoice.count.mockResolvedValueOnce(1);
     mPrisma.job.findFirst.mockResolvedValueOnce({ scheduledStart: new Date() });
-    mPrisma.surveyResponse.findFirst.mockResolvedValueOnce({ npsScore: 10 });
+    mPrisma.$queryRaw.mockResolvedValueOnce([{ signal: { score: 10, category: 'promoter', adjustment: 5 } }]);
     mPrisma.$transaction.mockImplementationOnce(async (fn: any) =>
       fn({
         $queryRaw: jest.fn(),

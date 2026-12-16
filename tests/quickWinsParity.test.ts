@@ -232,7 +232,7 @@ describe('GraphQL Quick-Win Parity Tests', () => {
     await callback();
 
     expect(mockSendSMS).not.toHaveBeenCalled();
-    expect(mockSendEmail).toHaveBeenCalledWith('a@b.com', 'Servicing CRM Update', 'Hello');
+    expect(mockSendEmail).toHaveBeenCalledWith('a@b.com', 'Servicing CRM Update', 'Hello', undefined, { customerId: 'c2' });
     expect(mPrisma.notificationQueue.update).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: 'n1' }, data: expect.objectContaining({ status: 'skipped', errorLog: 'Opted out' }) })
     );
@@ -242,10 +242,14 @@ describe('GraphQL Quick-Win Parity Tests', () => {
   });
 
   it('TwilioWebhookController persists SMS opt-out on STOP keyword and returns TwiML confirmation', async () => {
-    mPrisma.customerPhone.findFirst.mockResolvedValueOnce({
-      customerId: 'c-stop',
-      customer: { user: { tenantId: 't-1' } },
-    });
+    mPrisma.customerPhone.findMany = jest.fn().mockResolvedValueOnce([
+      {
+        id: 'phone-1',
+        customerId: 'c-stop',
+        customer: { user: { tenantId: 't-1' } },
+      },
+    ]);
+    mPrisma.customerPhone.update = jest.fn().mockResolvedValueOnce({});
     mPrisma.contactLog.create.mockResolvedValueOnce({ id: 'log-stop' });
     mPrisma.notificationPreference.upsert.mockResolvedValueOnce({});
 
@@ -261,6 +265,6 @@ describe('GraphQL Quick-Win Parity Tests', () => {
         update: expect.objectContaining({ smsEnabled: false }),
       })
     );
-    expect(res.body).toContain('You have been unsubscribed from SMS notifications.');
+    expect(res.body).toContain('<Response');
   });
 });

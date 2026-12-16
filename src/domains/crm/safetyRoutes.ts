@@ -1,25 +1,32 @@
 import { Router } from 'express';
 import { callbackActor, CallbackError, safetyCommand } from './safetyService';
 
+// Feature #27: OSHA/EPA safety checklists. The JSON body limit for this prefix is raised in
+// index.ts because PPE photos are data URLs of up to 2 MB.
 const router = Router();
 const route = (method: 'get' | 'post', url: string, action: string) =>
   router[method](url, async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     try {
-      res.json(await safetyCommand(callbackActor(req.headers.authorization), action, { ...(method === 'get' ? req.query : req.body), ...req.params }));
+      res.json(
+        await safetyCommand(callbackActor(req.headers.authorization), action, {
+          ...(method === 'get' ? req.query : req.body),
+          ...req.params,
+        })
+      );
     } catch (error) {
-      const e = error instanceof CallbackError ? error : new CallbackError(500, 'Safety checklist request failed');
+      const e = error instanceof CallbackError ? error : new CallbackError(500, 'Safety request failed');
       res.status(e.status).json({ error: e.message });
     }
   });
 
-route('get', '/checklists', 'list_checklists');
-route('post', '/checklists', 'create_checklist');
-route('post', '/checklists/:id/retire', 'retire_checklist');
-route('get', '/logs', 'list_logs');
-route('get', '/jobs/:job_id/logs', 'list_logs');
-route('post', '/jobs/:job_id/verify', 'verify');
-route('get', '/jobs/:job_id/gate', 'job_gate');
-route('get', '/compliance-dashboard', 'compliance_dashboard');
+route('get', '/checklists', 'checklists');
+route('post', '/checklists', 'save_checklist');
+route('post', '/checklists/:id', 'save_checklist');
+route('get', '/jobs/:job_id/requirements', 'requirements');
+route('post', '/jobs/:job_id/logs', 'submit');
+route('get', '/logs', 'logs');
+route('get', '/logs/:id', 'log');
+route('get', '/summary', 'summary');
 
 export default router;

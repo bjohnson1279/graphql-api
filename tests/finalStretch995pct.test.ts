@@ -165,7 +165,7 @@ describe('GraphQL Wave 28: final stretch to 99%', () => {
     expect(mockCronSchedule).toHaveBeenCalled();
 
     startPreVisitNotificationCron();
-    mockPrisma.job.findMany.mockRejectedValueOnce(new Error('db'));
+    mockPrisma.$queryRaw.mockRejectedValueOnce(new Error('db'));
     await mockCronSchedule.mock.calls[mockCronSchedule.mock.calls.length - 1][1]();
 
     startInventoryCron();
