@@ -5,6 +5,22 @@ import { NotificationService } from './NotificationService';
 const prisma = new PrismaClient();
 const notificationService = new NotificationService();
 
+export function isWithinQuietHours(start?: string | Date | null, end?: string | Date | null, now: Date = new Date()): boolean {
+  if (!start || !end) return false;
+  const toMinutes = (val: string | Date): number | null => {
+    if (val instanceof Date) return val.getUTCHours() * 60 + val.getUTCMinutes();
+    const parts = String(val).split(':');
+    const h = Number(parts[0]);
+    const m = Number(parts[1] ?? 0);
+    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
+  };
+  const s = toMinutes(start);
+  const e = toMinutes(end);
+  if (s === null || e === null || s === e) return false;
+  const cur = now.getUTCHours() * 60 + now.getUTCMinutes();
+  return s < e ? cur >= s && cur < e : cur >= s || cur < e;
+}
+
 export function startNotificationCron() {
   // Run every minute
   cron.schedule('* * * * *', async () => {
@@ -32,15 +48,23 @@ export function startNotificationCron() {
         let errorLog = null;
 
         try {
-          // Check Customer Preferences first
-          const prefs = await prisma.notificationPreference.findUnique({
-            where: { customerId: notification.customerId }
-          });
+          const prefs = notification.customerId && (prisma as any).notificationPreference?.findUnique
+            ? await (prisma as any).notificationPreference.findUnique({
+                where: { customerId: notification.customerId }
+              })
+            : null;
 
-          // Default is true if no record exists
-          const smsEnabled = prefs?.smsEnabled ?? true;
-          const emailEnabled = prefs?.emailEnabled ?? true;
-          const voiceEnabled = prefs?.voiceEnabled ?? false;
+          if (isWithinQuietHours(prefs?.quietHoursStart, prefs?.quietHoursEnd)) {
+            await prisma.notificationQueue.update({
+              where: { id: notification.id },
+              data: { status: 'pending' }
+            });
+            continue;
+          }
+
+          const smsEnabled = notification.customerId ? (prefs?.smsEnabled ?? true) : true;
+          const emailEnabled = notification.customerId ? (prefs?.emailEnabled ?? true) : true;
+          const voiceEnabled = notification.customerId ? (prefs?.voiceEnabled ?? false) : true;
 
           let skipped = false;
 
@@ -63,7 +87,7 @@ export function startNotificationCron() {
               );
             } else { skipped = true; }
           }
-          
+
           if (skipped) {
             errorLog = 'Opted out';
             success = true; // Mark success but note they opted out
