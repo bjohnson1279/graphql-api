@@ -34,7 +34,7 @@
     "pdfkit": "^0.21.0",
     "pino": "^10.4.0",
     "rate-limit-redis": "^6.0.2",
-    "stripe": "^22.6.2",
+    "stripe": "^23.2.0",
     "swagger-ui-express": "^5.0.1",
     "twilio": "^6.4.0"
   },
