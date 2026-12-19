@@ -10,6 +10,7 @@ RUN --mount=type=cache,target=/root/.npm NODE_OPTIONS=--dns-result-order=ipv4fir
 
 # Copy Prisma schema and generate client
 COPY prisma ./prisma/
+COPY prisma.config.ts ./
 RUN NODE_OPTIONS=--dns-result-order=ipv4first ./node_modules/.bin/prisma generate
 
 # Copy source code
