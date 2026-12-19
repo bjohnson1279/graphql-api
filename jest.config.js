@@ -22,10 +22,10 @@ module.exports = {
   coverageReporters: ['text', 'text-summary', 'lcovonly'],
   coverageThreshold: {
     global: {
-      lines: 95,
-      statements: 95,
-      functions: 95,
-      branches: 75,
+      lines: 98,
+      statements: 97,
+      functions: 97,
+      branches: 83,
     },
   },
   testTimeout: 30000,
