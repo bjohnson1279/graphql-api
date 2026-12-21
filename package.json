@@ -10,7 +10,7 @@
     "test": "jest --forceExit --coverage"
   },
   "dependencies": {
-    "@apollo/server": "^5.5.4",
+    "@apollo/server": "^5.5.5",
     "@as-integrations/express4": "^1.1.2",
     "@fastify/express": "^4.0.14",
     "@prisma/adapter-pg": "^7.10.1",
