@@ -29,8 +29,24 @@ module.exports = {
     },
   },
   testTimeout: 30000,
+  // @apollo/server >= 6 ships ESM only, which Jest's CommonJS runtime cannot
+  // require on Node < 24.9. Compile that one package to CommonJS for tests;
+  // production loads it through Node's native require(esm).
+  transformIgnorePatterns: ['/node_modules/(?!@apollo/server/)'],
   ...(hasLocalTsJest
-    ? {}
+    ? {
+        transform: {
+          '/node_modules/@apollo/server/.+\\.js$': [
+            'ts-jest',
+            {
+              diagnostics: false,
+              tsconfig: { allowJs: true, module: 'commonjs', target: 'es2022', esModuleInterop: true },
+            },
+          ],
+          // 151002 is ts-jest's nodenext advisory; the rest are its default ignores.
+          '^.+\\.tsx?$': ['ts-jest', { diagnostics: { ignoreCodes: [6059, 18002, 18003, 151002] } }],
+        },
+      }
     : {
         moduleDirectories: ['node_modules', expressNodeModules],
         transform: {

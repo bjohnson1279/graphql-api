@@ -10,8 +10,8 @@
     "test": "jest --forceExit --coverage"
   },
   "dependencies": {
-    "@apollo/server": "^5.5.5",
-    "@as-integrations/express4": "^1.1.2",
+    "@apollo/server": "^6.0.1",
+    "@as-integrations/express4": "^2.0.0",
     "@fastify/express": "^4.0.14",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
@@ -24,9 +24,9 @@
     "express-list-endpoints": "^7.1.1",
     "express-rate-limit": "^8.7.6",
     "fastify": "^5.12.10",
-    "graphql": "^16.11.0",
+    "graphql": "^17.1.0",
     "graphql-tag": "^2.13.0",
-    "graphql-upload-minimal": "^1.6.6",
+    "graphql-upload-minimal": "^1.7.0",
     "ioredis": "^6.1.1",
     "multer": "^2.4.0",
     "node-cron": "^4.6.0",
