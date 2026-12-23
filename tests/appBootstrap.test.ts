@@ -101,7 +101,7 @@ describe('GraphQL API bootstrap (src/index.ts)', () => {
     expect(gqlRes.statusCode).toBe(200);
 
     // Exercise /api/events SSE handler directly on Express router stack (closes immediately)
-    const layer = ctx.app._router.stack.find((l: any) => l.route?.path === '/api/events');
+    const layer = ctx.app.router.stack.find((l: any) => l.route?.path === '/api/events');
     expect(layer).toBeDefined();
     let closeCb: (() => void) | undefined;
     const mockReq: any = {
@@ -118,6 +118,13 @@ describe('GraphQL API bootstrap (src/index.ts)', () => {
     layer.route.stack[0].handle(mockReq, mockRes);
     expect(mockRes.setHeader).toHaveBeenCalledWith('Content-Type', 'text/event-stream');
     closeCb?.();
+  }, 30000);
+
+  it('gives handlers an empty object when a request has no body', async () => {
+    let body: unknown = 'handler not reached';
+    ctx.app.post('/__body-probe', (req: any, res: any) => { body = req.body; res.end(); });
+    await ctx.fastify.inject({ method: 'POST', url: '/__body-probe', headers: { authorization: 'Bearer mgr-tok' } });
+    expect(body).toEqual({});
   }, 30000);
 
   it('binds on an ephemeral port when listen: true and shuts down cleanly', async () => {

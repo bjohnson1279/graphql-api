@@ -73,7 +73,7 @@ export class OnboardingController {
     }
   }
 
-  static async getTasks(req: Request, res: Response) {
+  static async getTasks(req: Request<{ userId: string }>, res: Response) {
     try {
       const { userId } = req.params;
       const tasks = await prisma.employeeOnboardingTask.findMany({

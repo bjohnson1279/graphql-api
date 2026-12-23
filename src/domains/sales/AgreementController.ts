@@ -17,7 +17,7 @@ export const generateAgreement = async (req: Request, res: Response) => {
   }
 };
 
-export const signAgreement = async (req: Request, res: Response) => {
+export const signAgreement = async (req: Request<{ id: string }>, res: Response) => {
   try {
     const { id } = req.params;
     const { signatureSvg } = req.body;

@@ -3,7 +3,7 @@ import authRoutes from './shared/auth/authRoutes';
 import { authenticate, requiredRoles } from './shared/auth/session';
 import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default';
 import { ApolloServer } from '@apollo/server';
-import { expressMiddleware } from '@as-integrations/express4';
+import { expressMiddleware } from '@as-integrations/express5';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -82,8 +82,13 @@ export const startServer = async (options: { listen?: boolean } = { listen: true
 
   app.use(cors({exposedHeaders:['X-Page-Limit','X-Has-More','X-Next-Cursor']}));
   app.use(['/api/v1/catalog','/api/v1/safety','/graphql'], express.json({ limit: '3000kb' }));
-  app.use(express.json({ limit: '1500kb' }));
+  // body-parser 2 reads the stream again if an earlier parser already consumed it.
+  const defaultJson = express.json({ limit: '1500kb' });
+  app.use((req, res, next) => (req.body === undefined ? defaultJson(req, res, next) : next()));
   app.use(express.urlencoded({ extended: true }));
+  // Express 5 leaves req.body undefined when a request has no body. Handlers
+  // destructure it, so keep Express 4's empty object and its validation errors.
+  app.use((req, _res, next) => { req.body ??= {}; next(); });
   
   app.set('trust proxy', 1);
   app.use('/api/v1/auth', authRoutes);
