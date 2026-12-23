@@ -19,19 +19,29 @@ process.env.REDIS_URL ||= 'redis://127.0.0.1:1';
 type Layer = {
   route?: { path: string | string[]; methods: Record<string, boolean> };
   name?: string;
-  regexp?: RegExp & { fast_slash?: boolean };
+  mountPath?: unknown;
   handle?: { stack?: Layer[] };
 };
 
-/** Turns an Express 4 mount regexp such as /^\/api\/v1\/jobs\/?(?=\/|$)/i back into "/api/v1/jobs". */
+// Express 5 layers keep only a compiled matcher, not the path they were mounted
+// on, so record it as each router is mounted (before the app is loaded).
+const routerPrototype = (require('express') as typeof import('express')).Router.prototype as any;
+const originalUse = routerPrototype.use;
+routerPrototype.use = function (this: { stack: Layer[] }, ...args: unknown[]) {
+  const before = this.stack.length;
+  const result = originalUse.apply(this, args);
+  const path = typeof args[0] === 'function' ? '/' : args[0];
+  for (const layer of this.stack.slice(before)) layer.mountPath = path;
+  return result;
+};
+
+/** The literal prefix a router was mounted on; "" for the root. */
 function mountPath(layer: Layer): string {
-  if (!layer.regexp || layer.regexp.fast_slash) return '';
-  const source = layer.regexp.source
-    .replace(/^\^/, '')
-    .replace(/\\\/\?\(\?=\\\/\|\$\)$/, '')
-    .replace(/\\\//g, '/');
-  if (/[()[\]*+?|$]/.test(source)) throw new Error(`Cannot read mount path from ${layer.regexp}`);
-  return source;
+  const path = layer.mountPath;
+  if (typeof path !== 'string' || /[()[\]{}*+?|$:]/.test(path)) {
+    throw new Error(`Cannot read mount path from ${String(path)}`);
+  }
+  return path.replace(/\/$/, '');
 }
 
 function collect(stack: Layer[], prefix: string, out: { method: string; path: string }[]) {
@@ -54,7 +64,7 @@ async function main() {
   const { startServer } = require('../src/index') as typeof import('../src/index');
   const { app, fastify, server } = await startServer({ listen: false });
   const found: { method: string; path: string }[] = [];
-  collect((app as any)._router.stack, '', found);
+  collect((app as any).router.stack, '', found);
   const seen = new Set<string>();
   const routes = found
     .filter((r) => r.method !== 'HEAD' && r.method !== 'OPTIONS')

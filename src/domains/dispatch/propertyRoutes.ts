@@ -19,7 +19,7 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
-router.post('/:id/photos', upload.single('photo'), async (req, res) => {
+router.post<{ id: string }>('/:id/photos', upload.single('photo'), async (req, res) => {
   try {
     const propertyId = req.params.id;
     const { jobId, caption, tags } = req.body;

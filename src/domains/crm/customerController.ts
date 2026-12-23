@@ -25,7 +25,7 @@ export const getCustomers = async (req: Request, res: Response) => {
   }
 };
 
-export const getCustomer = async (req: Request, res: Response) => {
+export const getCustomer = async (req: Request<{ id: string }>, res: Response) => {
   try {
     const { id } = req.params;
     const customer = await prisma.customer.findFirst({

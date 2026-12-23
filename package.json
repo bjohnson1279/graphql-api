@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@apollo/server": "^6.0.1",
-    "@as-integrations/express4": "^2.0.0",
+    "@as-integrations/express5": "^2.0.0",
     "@fastify/express": "^4.0.14",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
