@@ -5,10 +5,9 @@ import { NotificationService } from '../comms/NotificationService';
 const prisma = new PrismaClient();
 const notificationService = new NotificationService();
 
-export function startInventoryCron() {
-  cron.schedule('0 6 * * *', async () => {
-    console.log('Running low stock inventory cron...');
-    try {
+export async function runLowStockInventory() {
+  console.log('Running low stock inventory cron...');
+  try {
       const allItems = await prisma.inventoryItem.findMany({
         include: { tenant: true },
       });
@@ -50,5 +49,8 @@ export function startInventoryCron() {
     } catch (error) {
       console.error('Error in inventory cron:', error);
     }
-  });
+}
+
+export function startInventoryCron() {
+  cron.schedule('0 6 * * *', runLowStockInventory);
 }
