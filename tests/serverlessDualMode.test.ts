@@ -176,5 +176,89 @@ describe('GraphQL Dual-Mode Serverless (Docker + AWS Lambda)', () => {
       queryStringParameters: { token: 'jwt' },
     });
     expect(conn.statusCode).toBe(200);
+
+    mockAuthenticate.mockRejectedValueOnce(new Error('Invalid'));
+    expect(
+      (await wsLambdaHandler({ requestContext: { routeKey: '$connect', connectionId: 'c-bad' } })).statusCode
+    ).toBe(401);
+    expect(
+      (
+        await wsLambdaHandler({
+          requestContext: { routeKey: '$disconnect', connectionId: 'c-new' },
+          queryStringParameters: { tenantId: 't-1' },
+        })
+      ).statusCode
+    ).toBe(200);
+    expect((await wsLambdaHandler({ requestContext: {} })).statusCode).toBe(400);
+    expect((await wsLambdaHandler({ requestContext: { routeKey: '$default', connectionId: 'c-1' } })).statusCode).toBe(200);
+
+    // Non-410 WebSocket error + missing env guards + unattributed broadcast
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const errApiGw = jest.fn(async () => {
+      throw Object.assign(new Error('Throttle'), { $metadata: { httpStatusCode: 429 } });
+    });
+    eventBus.configureForTest({ dynamoClient: { send: dynamoSend } as any, apiGwClient: { send: errApiGw } as any });
+    await eventBus.broadcast('ERR_EVT', { x: 1 }, 't-1');
+    expect(consoleSpy).toHaveBeenCalled();
+    eventBus.broadcast('IGNORED', {}, undefined);
+    consoleSpy.mockRestore();
+
+    delete process.env.WS_CONNECTIONS_TABLE;
+    await expect(eventBus.registerWebSocketConnection('c1', 't1')).rejects.toThrow(/WS_CONNECTIONS_TABLE/);
+    await eventBus.unregisterWebSocketConnection('c1', 't1');
+    await eventBus.broadcast('NO_TABLE', {}, 't1');
+    delete process.env.WS_API_ENDPOINT;
+    eventBus.configureForTest({ dynamoClient: undefined, apiGwClient: undefined });
+    expect(() => (eventBus as any).getApiGw()).toThrow(/WS_API_ENDPOINT/);
+
+    // workerLambda detail.job + context + null context on httpLambda
+    const detailRes = await workerLambdaHandler(
+      { detail: { job: 'notifications' } },
+      { callbackWaitsForEmptyEventLoop: true }
+    );
+    expect(detailRes.ok).toBe(true);
+    await expect(httpLambdaHandler({ rawPath: '/health' }, null)).resolves.toMatchObject({ statusCode: 200 });
+  });
+
+  it('covers S3Storage and LocalDiskStorage edge branches and error paths', async () => {
+    expect(() => new S3Storage({ bucket: '' })).toThrow(/STORAGE_S3_BUCKET/);
+
+    const tmpDir = path.join(os.tmpdir(), `crm-gql-edge-${Date.now()}`);
+    const local = new LocalDiskStorage(tmpDir);
+    await local.putObject('docs/d1.txt', Buffer.from('hello'));
+    const st = await local.getObjectStream('docs/d1.txt');
+    expect(st).not.toBeNull();
+    await new Promise<void>((resolve) => {
+      st!.on('end', resolve);
+      st!.resume();
+    });
+    expect(await local.getSignedUploadUrl()).toBeNull();
+    await local.deleteObject('docs/d1.txt');
+    expect(await local.getObjectStream('docs/d1.txt')).toBeNull();
+    await expect(local.putObject('../bad.txt', Buffer.from('x'))).rejects.toThrow(/Invalid storage key/);
+
+    const send = jest.fn(async (cmd: any) => {
+      if (cmd.constructor.name === 'GetObjectCommand') {
+        if (cmd.input.Key.includes('empty')) return { Body: undefined };
+        if (cmd.input.Key.includes('bytes')) return { Body: { transformToByteArray: async () => new Uint8Array([1, 2]) } };
+        if (cmd.input.Key.includes('missing')) throw Object.assign(new Error('NoSuchKey'), { name: 'NoSuchKey' });
+        throw new Error('AccessDenied');
+      }
+      return {};
+    });
+
+    const s3 = new S3Storage({ bucket: 'b', client: { send } as any });
+    expect(await s3.getObjectStream('empty.pdf')).toBeNull();
+    expect(await s3.getObjectStream('bytes.pdf')).not.toBeNull();
+    expect(await s3.getObjectStream('missing.pdf')).toBeNull();
+    await expect(s3.getObjectStream('denied.pdf')).rejects.toThrow('AccessDenied');
+    expect(await s3.getSignedUploadUrl('photos/p.jpg', 'image/jpeg')).toContain('photos/p.jpg');
+    await s3.deleteObject('plain.pdf');
+
+    process.env.STORAGE_DRIVER = 's3';
+    process.env.STORAGE_S3_BUCKET = 'b';
+    resetStorageAdapterForTest();
+    expect(getStorageAdapter().driver).toBe('s3');
+    expect(getStorageAdapter().driver).toBe('s3');
   });
 });
